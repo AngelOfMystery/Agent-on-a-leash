@@ -14,6 +14,7 @@ import {
   SearchIcon,
   UserIcon,
 } from "@/components/icons";
+import { OWNER_HANDLE } from "@/lib/owner";
 import type { Suggestion } from "@/lib/queries";
 import type { FeedScope, PublicUser, Trend } from "@/lib/types";
 
@@ -92,6 +93,15 @@ export function AppShell({
         </aside>
 
         <main className="min-h-screen w-full min-w-0 border-line/80 bg-shell/65 pb-20 lg:max-w-[664px] lg:border-x lg:pb-0">
+          {viewer.handle === OWNER_HANDLE && (
+          <div className="sticky top-14 z-30 flex items-center justify-between border-b border-line/80 bg-shell/95 px-4 py-2 backdrop-blur-md lg:top-0">
+            <span className="text-xs font-semibold tracking-wide text-muted">WORKSPACE</span>
+            <div className="flex rounded-full border border-line bg-paper p-1 text-xs font-semibold">
+              <Link href="/" aria-current={pathname !== "/chat" ? "page" : undefined} className={`rounded-full px-4 py-2 transition ${pathname !== "/chat" ? "bg-moss text-white" : "text-muted hover:text-ink"}`}>Social</Link>
+              <Link href="/chat" aria-current={pathname === "/chat" ? "page" : undefined} className={`rounded-full px-4 py-2 transition ${pathname === "/chat" ? "bg-moss text-white" : "text-muted hover:text-ink"}`}>Agent Chat</Link>
+            </div>
+          </div>
+          )}
           {children}
         </main>
 

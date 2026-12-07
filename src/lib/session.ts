@@ -92,3 +92,12 @@ export async function getUserByHandle(handle: string): Promise<PublicUser | null
     .limit(1);
   return found ?? null;
 }
+
+/** The logged-in shop owner, or null for anyone else. Guards the owner dashboard and its API. */
+export async function getOwner(): Promise<PublicUser | null> {
+  const viewer = await getCurrentUser();
+  return viewer.handle === OWNER_HANDLE ? viewer : null;
+}
+
+export const ownerOnly = () =>
+  Response.json({ error: "Shop owner login required." }, { status: 401 });
