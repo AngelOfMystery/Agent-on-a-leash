@@ -22,10 +22,10 @@ type SeedUser = {
 const SEED_USERS: SeedUser[] = [
   {
     handle: "june",
-    name: "June Park",
-    bio: "Product designer. Collector of small rituals. Currently making a mess out of clay.",
-    location: "Portland, OR",
-    website: "junepark.studio",
+    name: "Akupunktio- ja kiinalainen hoito Sini / Yulan Niu",
+    bio: "Akupunktiota, guashaa, kiinalaista hierontaa ja kuivakuppausta Helsingissä. Hoitoja antaa perinteisen kiinalaisen lääketieteen kouluttaja Yulan Niu.",
+    location: "Runeberginkatu 26, 00100 Helsinki",
+    website: "kiinalainenhoito.fi",
     accent: "moss",
   },
   {
