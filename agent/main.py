@@ -1,8 +1,10 @@
 """Murmur feed -> agent proposes -> rules decide -> allow / ask human / block -> audit log.
 
 Dry run by default (nothing is written to the site). Pass --live to really like/reply/post.
+Pass --web to approve in a browser (port $PORT, default 8000) and keep polling the feed.
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -10,11 +12,13 @@ from pathlib import Path
 import agent
 import murmur
 import rules
+import web
 
 HERE = Path(__file__).parent
 AUDIT = HERE / "audit.jsonl"
 SEEN = HERE / "seen.json"  # item ids already handled; likes are toggles, so never redo them
 LIVE = "--live" in sys.argv
+WEB = "--web" in sys.argv
 
 
 def execute(action: dict, item: dict) -> None:
@@ -48,7 +52,20 @@ def main() -> None:
     business = murmur.login()["name"]
     seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
     print(f"Acting as {business} on {murmur.BASE} ({'LIVE' if LIVE else 'dry run'})")
+    if not WEB:
+        return run_once(business, seen, ask_human)
+    port = int(os.environ.get("PORT", 8000))
+    web.serve(port)
+    print(f"Approval page on port {port}; polling feed every 30s")
+    while True:
+        try:
+            run_once(business, seen, web.ask)
+        except Exception as exc:  # keep the demo alive through network blips
+            print(f"   ⚠️ {exc}")
+        time.sleep(30)
 
+
+def run_once(business: str, seen: set, approve) -> None:
     for item in murmur.feed():
         if item["id"] in seen:
             continue
@@ -63,14 +80,14 @@ def main() -> None:
             if decision == rules.ALLOW:
                 execute(action, item)
             elif decision == rules.ASK:
-                human = ask_human(action)
+                human = approve(action, item) if WEB else approve(action)
                 if human in ("approved", "edited"):
                     execute(action, item)
             else:
                 print(f"   ⛔ BLOCKED {action['type']} ({rule}): {action.get('text', '')}")
             log(item=item["id"], action=action, decision=decision, rule=rule, reason=reason, human=human)
+        seen.add(item["id"])
         if LIVE:
-            seen.add(item["id"])
             SEEN.write_text(json.dumps(sorted(seen)))
 
 
