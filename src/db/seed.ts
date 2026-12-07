@@ -1,5 +1,5 @@
 import { ensureAgentSchema } from "@/lib/suggestions";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bookmarks, follows, likes, posts, replies, reposts, users } from "@/db/schema";
 
@@ -15,18 +15,18 @@ type SeedUser = {
   handle: string;
   name: string;
   bio: string;
-  location: string;
-  website: string;
+  location: string | null;
+  website: string | null;
   accent: string;
 };
 
 const SEED_USERS: SeedUser[] = [
   {
     handle: "june",
-    name: "Akupunktio- ja kiinalainen hoito Sini / Yulan Niu",
-    bio: "Akupunktiota, guashaa, kiinalaista hierontaa ja kuivakuppausta Helsingissä. Hoitoja antaa perinteisen kiinalaisen lääketieteen kouluttaja Yulan Niu.",
-    location: "Runeberginkatu 26, 00100 Helsinki",
-    website: "kiinalainenhoito.fi",
+    name: "Acupuncture and Chinese treatment Maya King",
+    bio: "Maya King offers acupuncture, Gua Sha, traditional Chinese massage and dry cupping in Helsinki. Treatments are provided by Yulan Niu, an experienced practitioner and educator in traditional Chinese medicine. Each treatment is tailored to individual needs, supporting overall well-being in a calm and welcoming environment.",
+    location: null,
+    website: null,
     accent: "moss",
   },
   {
@@ -373,7 +373,15 @@ async function runSeed() {
   const existing = await db.execute<{ count: number }>(
     sql`select count(*)::int as count from users`,
   );
-  if (Number(existing.rows[0]?.count ?? 0) > 0) return;
+  if (Number(existing.rows[0]?.count ?? 0) > 0) {
+    // Already seeded: keep the business account's profile in step with SEED_USERS.
+    const business = SEED_USERS[0];
+    await db
+      .update(users)
+      .set({ name: business.name, bio: business.bio, location: business.location, website: business.website })
+      .where(eq(users.handle, business.handle));
+    return;
+  }
 
   const now = Date.now();
 

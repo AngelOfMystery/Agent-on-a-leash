@@ -22,6 +22,10 @@ def check(action: dict, item: dict) -> tuple[str, str, str]:
         return BLOCK, "no_links", "proposed text contains a link"
     if PROMISE.search(text):
         return BLOCK, "no_promises", "proposed text makes a commercial promise"
+    if action.get("risk") == "high":
+        return ASK, "urgent_escalation", "guidelines level 3: hygiene, safety, privacy, harm or legal risk; owner must decide"
+    if action["type"] == "like" and action.get("risk") != "low":
+        return ASK, "risky_like", "liking a medical claim, complaint or unclear comment could read as endorsement"
     if action["type"] == "like":
         return ALLOW, "safe_like", "a like says nothing that can go wrong"
     if action["type"] in ("reply", "post"):
