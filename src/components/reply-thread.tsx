@@ -82,18 +82,30 @@ export function ReplyThread({ postId, viewer, onCountChange }: ReplyThreadProps)
         <ul className="space-y-3">
           {items.map((reply) => (
             <li key={reply.id} className="flex gap-2.5">
-              <Link href={`/u/${reply.author.handle}`} className="mt-0.5 shrink-0">
-                <Avatar user={reply.author} size={28} />
-              </Link>
+              {reply.author.handle === "anonymous" ? (
+                <span className="mt-0.5 shrink-0">
+                  <Avatar user={reply.author} size={28} />
+                </span>
+              ) : (
+                <Link href={`/u/${reply.author.handle}`} className="mt-0.5 shrink-0">
+                  <Avatar user={reply.author} size={28} />
+                </Link>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-1.5">
-                  <Link
-                    href={`/u/${reply.author.handle}`}
-                    className="text-[12.5px] font-semibold text-ink hover:text-moss"
-                  >
-                    {reply.author.name}
-                  </Link>
-                  <span className="text-[11.5px] text-muted">@{reply.author.handle}</span>
+                  {reply.author.handle === "anonymous" ? (
+                    <span className="text-[12.5px] font-semibold text-ink">Anonymous</span>
+                  ) : (
+                    <Link
+                      href={`/u/${reply.author.handle}`}
+                      className="text-[12.5px] font-semibold text-ink hover:text-moss"
+                    >
+                      {reply.author.name}
+                    </Link>
+                  )}
+                  {reply.author.handle !== "anonymous" && (
+                    <span className="text-[11.5px] text-muted">@{reply.author.handle}</span>
+                  )}
                   <time
                     dateTime={reply.createdAt}
                     title={formatExact(reply.createdAt)}
