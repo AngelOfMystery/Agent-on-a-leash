@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { FollowButton } from "@/components/follow-button";
 import { FeatherMark, LinkIcon, MapPinIcon } from "@/components/icons";
+import { OWNER_HANDLE } from "@/lib/owner";
 import { accentRamp, compactNumber } from "@/lib/format";
 import type { UserProfile } from "@/lib/queries";
 
@@ -27,7 +28,15 @@ export function ProfileHeader({ profile }: { profile: UserProfile }) {
       <div className="px-4 pb-4 sm:px-5">
         <div className="-mt-9 flex items-end justify-between gap-3">
           <Avatar user={profile} size={76} ring className="shadow-[var(--shadow-lift)]" />
-          <div className="pb-1">
+          <div className="flex items-center gap-2 pb-1">
+            {profile.handle === OWNER_HANDLE && (
+              <Link
+                href="/chat"
+                className="inline-flex h-9 items-center rounded-full bg-moss px-4 text-[12px] font-semibold text-white transition hover:opacity-90"
+              >
+                Dashboard
+              </Link>
+            )}
             {profile.isViewer ? (
               <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-card px-3.5 text-[12px] font-semibold text-ink-soft">
                 <span className="h-1.5 w-1.5 rounded-full bg-moss" />
