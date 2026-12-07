@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       parsed = { reply: typeof raw === "string" ? raw : "The model returned an unreadable response.", actions: [] };
     }
 
-    const byId = new Map(context.map((item) => [item.id, item]));
+    const byId = new Map<string, (typeof context)[number]>(context.map((item) => [item.id, item] as const));
     const containsLink = (value: string) => /https?:\/\/|www\.|\b[\w-]+\.(com|net|io|fi)\b/i.test(value);
     const isScam = (value: string) => /password|log ?in|verify|verification|crypto|bank details|wire transfer/i.test(value);
     const isPromise = (value: string) => /refund|discount|(?<!feel )\bfree\b|compensat|guarantee|voucher|we will (give|send|pay)/i.test(value);
