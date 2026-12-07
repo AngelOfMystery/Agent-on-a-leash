@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       ? { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }
       : { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" };
     const payload = isAnthropic
-      ? { model, max_tokens: 1800, temperature: 0.3, system, messages: messages.map((message) => ({ role: message.role, content: message.content })) }
+      ? { model, max_tokens: 1800, system, messages: messages.map((message) => ({ role: message.role, content: message.content })) }
       : { model, temperature: 0.3, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, ...messages] };
     const completion = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(45000) });
     const result = await completion.json();
