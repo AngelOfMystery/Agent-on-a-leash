@@ -72,8 +72,8 @@ export function AgentChat() {
   const [busy, setBusy] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [notice, setNotice] = useState("");
-  const [provider, setProvider] = useState("Anthropic");
-  const [model, setModel] = useState("Claude Haiku");
+  const [provider, setProvider] = useState("DeepSeek");
+  const [model, setModel] = useState("deepseek-4-1-flash-1017");
   const [lastRun, setLastRun] = useState<string | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
 
