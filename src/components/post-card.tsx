@@ -263,6 +263,7 @@ export function PostCard({ post, viewer, onChange, index = 0 }: PostCardProps) {
             <ReplyThread
               postId={post.id}
               viewer={viewer}
+              isOwner={viewer.id === post.author.id}
               onCountChange={(count) => onChange(post.id, { replyCount: count })}
             />
           )}

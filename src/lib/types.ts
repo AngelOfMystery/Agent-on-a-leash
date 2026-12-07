@@ -67,6 +67,8 @@ export type FeedPostPatch = Partial<
 export type Reply = {
   id: number;
   postId: number;
+  parentReplyId: number | null;
+  likedByAuthor: boolean;
   body: string;
   createdAt: string;
   author: {
@@ -103,3 +105,14 @@ export const TOPICS = [
 ] as const;
 
 export type Topic = (typeof TOPICS)[number];
+
+export type Suggestion = {
+  id: number;
+  replyId: number;
+  action: "like" | "reply";
+  body: string;
+  reason: string;
+  decision: "allow" | "ask" | "block";
+  rule: string;
+  status: "pending" | "done" | "dismissed" | "blocked";
+};

@@ -1,3 +1,4 @@
+import { ensureAgentSchema } from "@/lib/suggestions";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bookmarks, follows, likes, posts, replies, reposts, users } from "@/db/schema";
@@ -368,6 +369,7 @@ const SEED_BOOKMARKS: SeedUserPair[] = [
 let seedPromise: Promise<void> | null = null;
 
 async function runSeed() {
+  await ensureAgentSchema();
   const existing = await db.execute<{ count: number }>(
     sql`select count(*)::int as count from users`,
   );

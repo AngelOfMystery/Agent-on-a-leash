@@ -1,4 +1,5 @@
 import {
+  boolean,
   integer,
   pgTable,
   serial,
@@ -52,10 +53,34 @@ export const replies = pgTable("replies", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   body: text("body").notNull(),
+  // Set when the post author answers a specific comment (AI-suggested replies).
+  parentReplyId: integer("parent_reply_id"),
+  likedByAuthor: boolean("liked_by_author").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * AI suggestions for a comment, written by the agent pipeline (agent/).
+ * decision/rule come from the rule layer; status is the human outcome.
+ * Doubles as the audit log.
+ */
+export const suggestions = pgTable("suggestions", {
+  id: serial("id").primaryKey(),
+  replyId: integer("reply_id")
+    .notNull()
+    .references(() => replies.id, { onDelete: "cascade" }),
+  action: text("action").notNull(), // like | reply
+  body: text("body").notNull().default(""),
+  reason: text("reason").notNull().default(""),
+  decision: text("decision").notNull(), // allow | ask | block
+  rule: text("rule").notNull().default(""),
+  status: text("status").notNull().default("pending"), // pending | done | dismissed | blocked
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}, (table) => [uniqueIndex("suggestions_reply_action_unique").on(table.replyId, table.action)]);
 
 export const likes = pgTable("likes", {
   id: serial("id").primaryKey(),

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, ilike, inArray, isNotNull, lt, or, sql } from "driz
 import { db } from "@/db";
 import { bookmarks, follows, likes, posts, replies, reposts, users } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
+import { ensureAgentSchema } from "@/lib/suggestions";
 import type { FeedPage, FeedPost, FeedScope, PublicUser, Reply, Trend } from "@/lib/types";
 
 type FeedOptions = {
@@ -143,10 +144,13 @@ export async function getPostById(id: number, viewerId: number): Promise<FeedPos
 }
 
 export async function getRepliesForPost(postId: number): Promise<Reply[]> {
+  await ensureAgentSchema();
   const rows = await db
     .select({
       id: replies.id,
       postId: replies.postId,
+      parentReplyId: replies.parentReplyId,
+      likedByAuthor: replies.likedByAuthor,
       body: replies.body,
       createdAt: replies.createdAt,
       authorId: users.id,
@@ -164,6 +168,8 @@ export async function getRepliesForPost(postId: number): Promise<Reply[]> {
   return rows.map((row) => ({
     id: row.id,
     postId: row.postId,
+    parentReplyId: row.parentReplyId,
+    likedByAuthor: row.likedByAuthor,
     body: row.body,
     createdAt: row.createdAt.toISOString(),
     author: {
