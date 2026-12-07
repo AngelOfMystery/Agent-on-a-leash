@@ -272,7 +272,7 @@ const SEED_POSTS: SeedPost[] = [
     handle: "june",
     topic: "reviews",
     hoursAgo: 0.25,
-    body: "",
+    body: "🌿 Restore balance. Relax. Reconnect with yourself.\n\nAt Acupuncture and Chinese treatment Maya King, we combine traditional Chinese treatment methods with personalised care to support your well-being.\n\nDiscover our acupuncture, cupping therapy and Chinese therapeutic massage in a calm and welcoming environment.\n\n✨ Take a moment for yourself.\n📩 Contact us to book your appointment!\n\n#Acupuncture #ChineseMedicine #HolisticWellbeing #SelfCare #MayaKing",
   },
 ];
 
