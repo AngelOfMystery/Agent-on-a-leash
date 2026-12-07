@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useToast } from "@/components/toast";
+import { CUSTOMER_HANDLE, OWNER_HANDLE } from "@/lib/owner";
 import type { PublicUser } from "@/lib/types";
 
 type UserSwitcherProps = {
@@ -14,8 +15,8 @@ type UserSwitcherProps = {
 };
 
 /**
- * Murmur has no auth by design: a signed cookie picks which demo persona you
- * are browsing as. Swap this for a real session provider when you add accounts.
+ * A cookie picks which persona you are browsing as. Customers and demo personas
+ * switch freely; the shop owner's account needs a username and password.
  */
 export function UserSwitcher({
   viewer,
@@ -25,6 +26,9 @@ export function UserSwitcher({
 }: UserSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
 
@@ -44,9 +48,13 @@ export function UserSwitcher({
     };
   }, [open]);
 
-  async function switchTo(handle: string) {
+  async function switchTo(handle: string, credentials?: { username: string; password: string }) {
     if (handle === viewer.handle) {
       setOpen(false);
+      return;
+    }
+    if (handle === OWNER_HANDLE && !credentials) {
+      setLoginOpen(true);
       return;
     }
     setPending(handle);
@@ -54,7 +62,7 @@ export function UserSwitcher({
       const response = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ handle }),
+        body: JSON.stringify({ handle, ...credentials }),
       });
       if (!response.ok) {
         const data = (await response.json()) as { error?: string };
@@ -127,6 +135,8 @@ export function UserSwitcher({
                     </span>
                     <span className="block truncate text-[11.5px] text-muted">
                       @{person.handle}
+                      {person.handle === OWNER_HANDLE && " · shop owner 🔒"}
+                      {person.handle === CUSTOMER_HANDLE && " · customer"}
                     </span>
                   </span>
                   {active && <CheckIcon size={15} className="text-moss" />}
@@ -137,9 +147,53 @@ export function UserSwitcher({
               );
             })}
           </div>
-          <p className="px-3 pb-1.5 pt-2 text-[11px] leading-snug text-muted">
-            A cookie swaps your session — no password, no email.
-          </p>
+          {loginOpen ? (
+            <form
+              className="mt-1 space-y-2 border-t border-line px-2.5 pb-2 pt-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void switchTo(OWNER_HANDLE, { username, password });
+              }}
+            >
+              <p className="text-[12px] font-semibold">Shop owner login</p>
+              <input
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="Username"
+                autoComplete="username"
+                autoFocus
+                className="w-full rounded-xl border border-line bg-paper px-3 py-1.5 text-[13px] outline-none focus:border-line-strong"
+              />
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Password"
+                autoComplete="current-password"
+                className="w-full rounded-xl border border-line bg-paper px-3 py-1.5 text-[13px] outline-none focus:border-line-strong"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={pending !== null || !username || !password}
+                  className="flex-1 rounded-xl bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-paper disabled:opacity-50"
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLoginOpen(false)}
+                  className="rounded-xl px-3 py-1.5 text-[12.5px] text-muted hover:bg-paper"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="px-3 pb-1.5 pt-2 text-[11px] leading-snug text-muted">
+              Only the shop owner can approve AI replies, and needs a password.
+            </p>
+          )}
         </div>
       )}
     </div>

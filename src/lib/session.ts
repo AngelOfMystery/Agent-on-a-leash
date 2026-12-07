@@ -1,12 +1,47 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
+import { CUSTOMER_HANDLE, OWNER_HANDLE } from "@/lib/owner";
 import type { PublicUser } from "@/lib/types";
 
 export const SESSION_COOKIE = "murmur_session";
-export const DEFAULT_HANDLE = "june";
+export const DEFAULT_HANDLE = CUSTOMER_HANDLE;
+/** Owner login. Without OWNER_PASSWORD set on the server, nobody can log in as the owner. */
+const OWNER_USERNAME = process.env.OWNER_USERNAME || "mayaking";
+
+function safeEqual(a: string, b: string): boolean {
+  const digest = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+function ownerSignature(): string | null {
+  const password = process.env.OWNER_PASSWORD;
+  return password ? createHmac("sha256", password).update(`session:${OWNER_HANDLE}`).digest("hex") : null;
+}
+
+export function checkOwnerLogin(username: string, password: string): boolean {
+  const expected = process.env.OWNER_PASSWORD;
+  if (!expected) return false;
+  const userOk = safeEqual(username, OWNER_USERNAME);
+  const passOk = safeEqual(password, expected);
+  return userOk && passOk;
+}
+
+/** Cookie value for a session. The owner's is signed so it cannot be forged by editing the cookie. */
+export function sessionValue(handle: string): string {
+  return handle === OWNER_HANDLE ? `${handle}.${ownerSignature()}` : handle;
+}
+
+function handleFromCookie(value: string | undefined): string {
+  if (!value) return DEFAULT_HANDLE;
+  const [handle, signature] = value.split(".", 2);
+  if (handle !== OWNER_HANDLE) return handle;
+  const expected = ownerSignature();
+  return expected && signature && safeEqual(signature, expected) ? handle : DEFAULT_HANDLE;
+}
 
 const userFields = {
   id: users.id,
@@ -22,7 +57,7 @@ const userFields = {
 export async function getCurrentUser(): Promise<PublicUser> {
   await ensureSeed();
   const store = await cookies();
-  const handle = store.get(SESSION_COOKIE)?.value?.trim() || DEFAULT_HANDLE;
+  const handle = handleFromCookie(store.get(SESSION_COOKIE)?.value?.trim());
 
   const [found] = await db
     .select(userFields)

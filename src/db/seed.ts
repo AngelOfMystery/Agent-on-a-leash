@@ -93,6 +93,14 @@ const SEED_USERS: SeedUser[] = [
     website: "",
     accent: "stone",
   },
+  {
+    handle: "customer",
+    name: "Customer",
+    bio: "A customer of Maya King. Can post, like and comment; cannot approve the shop's AI replies.",
+    location: null,
+    website: null,
+    accent: "indigo",
+  },
 ];
 
 type SeedPost = {
@@ -368,13 +376,19 @@ const SEED_BOOKMARKS: SeedUserPair[] = [
 
 let seedPromise: Promise<void> | null = null;
 
+function toUserRow(user: SeedUser) {
+  const { handle, name, bio, location, website, accent } = user;
+  return { handle, name, bio, location, website, accent };
+}
+
 async function runSeed() {
   await ensureAgentSchema();
   const existing = await db.execute<{ count: number }>(
     sql`select count(*)::int as count from users`,
   );
   if (Number(existing.rows[0]?.count ?? 0) > 0) {
-    // Already seeded: keep the business account's profile in step with SEED_USERS.
+    // Already seeded: add accounts added to SEED_USERS since, and keep the business profile in step.
+    await db.insert(users).values(SEED_USERS.map(toUserRow)).onConflictDoNothing();
     const business = SEED_USERS[0];
     await db
       .update(users)
@@ -388,16 +402,7 @@ async function runSeed() {
   await db.transaction(async (tx) => {
     const insertedUsers = await tx
       .insert(users)
-      .values(
-        SEED_USERS.map((user) => ({
-          handle: user.handle,
-          name: user.name,
-          bio: user.bio,
-          location: user.location,
-          website: user.website,
-          accent: user.accent,
-        })),
-      )
+      .values(SEED_USERS.map(toUserRow))
       .onConflictDoNothing()
       .returning({ id: users.id, handle: users.handle });
 
