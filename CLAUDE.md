@@ -17,13 +17,13 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
 
 ## The UI: three owner-only pages (password wall, `OWNER_PASSWORD`)
 
-- `/` **Inbox**: every comment/review/message, with a source switcher (`?source=`) and To do / Handled / All
-  (`?view=`). Per item: the agent's suggestion (Confirm / Edit / Dismiss), plus manual Like and Reply
+- `/` **Inbox**: every comment/review/message, with a source switcher (`?source=`) and To do / Handled / Spam / All
+  (`?view=`; Spam = items the agent labelled `spam` and proposed nothing for). Per item: the agent's suggestion (Confirm / Edit / Dismiss), plus manual Like and Reply
   (no Like on private messages).
 - `/bookings`: booking requests (from the agent, `status=requested`) to confirm or decline, upcoming
   confirmed bookings, and a form to add one by hand. Booking platforms are out of scope: this is our side only.
 - `/dashboard`: counts, business charts (satisfaction overall and per platform, platform popularity, topics by
-  sentiment), per-source table, agent activity (the `suggestions` table is the audit log),
+  sentiment; for a period: `?period=7d|1m|3m|6m|custom&from&to`, spam excluded), per-source table, agent activity (the `suggestions` table is the audit log),
   safety rules, and an advisory chat (`/api/agent/chat`: answers questions, never acts).
 - All pages refresh every 15 s. There is no manual "run agent" button by design: the agent loop is automatic.
 

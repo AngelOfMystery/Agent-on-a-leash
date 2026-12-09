@@ -4,7 +4,7 @@ import { agentAuthorized } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** For agent/main.py: { replyId, sentiment, topic } for one item. Feeds the dashboard charts only. */
+/** For agent/main.py: { replyId, sentiment, topic } for one item. Marks it read; feeds the dashboard and the Spam badge. */
 export async function POST(request: Request) {
   if (!agentAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;

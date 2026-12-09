@@ -27,8 +27,6 @@ def log(**entry) -> None:
         f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **entry}, ensure_ascii=False) + "\n")
 
 
-SKIP: set[int] = set()  # items the agent chose to ignore or the app refused; don't ask the LLM again
-
 # Private messages get no likes; public comments and reviews cannot be booked from.
 BATCH = 20  # items per LLM call; the rest wait for the next tick (oldest first)
 
@@ -37,7 +35,7 @@ ACTIONS = {"message": ("reply", "book"), "comment": ("like", "reply"), "review":
 
 def run_once() -> None:
     queue = api.queue()
-    items = [i for i in queue["items"] if i["id"] not in SKIP][:BATCH]
+    items = queue["items"][:BATCH]
     if not items:
         return
     # One LLM call for everything that arrived since the last tick: labels for all, actions for the new ones.
@@ -48,20 +46,19 @@ def run_once() -> None:
         if result is None:  # skipped or unreadable answer: it stays in the queue for the next tick
             continue
         print(f"\n📥 [{item['source']} {item['kind']}] {item['author']}: {item['text'][:120]}")
-        if item.get("needsLabel"):  # sentiment/topic feed the dashboard charts only
-            try:
-                api.classify(item["id"], result["sentiment"], result["topic"])
-                print(f"   🏷️  {result['sentiment']} · {result['topic']}")
-            except httpx.HTTPStatusError as exc:
-                print(f"   ⚠️ not classified: {exc}")
-        if item.get("classifyOnly"):  # handled before classification existed: only backfill the labels
-            SKIP.add(item["id"])
+        # Labels mark the item as read (it leaves the queue) and feed the dashboard; "spam" shows as Spam in the inbox.
+        try:
+            api.classify(item["id"], result["sentiment"], result["topic"])
+            print(f"   🏷️  {result['sentiment']} · {result['topic']}")
+        except httpx.HTTPStatusError as exc:
+            print(f"   ⚠️ not classified, retried next tick: {exc}")
+            continue
+        if item.get("classifyOnly"):  # already has suggestions: only the labels were missing
             continue
         allowed = ACTIONS.get(item["kind"], ("reply",))
         actions = [a for a in result["actions"] if a["type"] in allowed]
         if not actions:
             print("   💤 agent proposed nothing")
-            SKIP.add(item["id"])
         for action in actions:
             decision, rule, reason = rules.check(action, item)
             shown = action.get("text") or f"{action.get('service', '')} {action.get('start', '')}"
@@ -71,7 +68,6 @@ def run_once() -> None:
             except httpx.HTTPStatusError as exc:  # e.g. the slot is not free; the owner still sees the message
                 print(f"   ⚠️ refused: {exc}")
                 log(item=item["id"], action=action, decision="refused", rule=rule, reason=str(exc))
-                SKIP.add(item["id"])
                 continue
             log(item=item["id"], action=action, decision=decision, rule=rule, reason=reason)
 

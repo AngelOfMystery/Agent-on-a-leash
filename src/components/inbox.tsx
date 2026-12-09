@@ -13,6 +13,7 @@ const STATE: Record<InteractionState, { label: string; className: string }> = {
   "needs-you": { label: "Needs you", className: "bg-amber-100 text-amber-800" },
   new: { label: "Agent reading", className: "bg-paper text-muted" },
   handled: { label: "Handled", className: "bg-emerald-100 text-emerald-800" },
+  spam: { label: "Spam", className: "bg-red-100 text-red-800" },
 };
 
 export async function post(url: string, body: unknown) {

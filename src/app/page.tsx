@@ -10,8 +10,9 @@ import type { Interaction } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 const VIEWS = [
-  { id: "todo", label: "To do", match: (i: Interaction) => i.state !== "handled" },
+  { id: "todo", label: "To do", match: (i: Interaction) => i.state === "needs-you" || i.state === "new" },
   { id: "handled", label: "Handled", match: (i: Interaction) => i.state === "handled" },
+  { id: "spam", label: "Spam", match: (i: Interaction) => i.state === "spam" },
   { id: "all", label: "All", match: () => true },
 ] as const;
 
@@ -28,7 +29,7 @@ export default async function InboxPage({ searchParams }: Props) {
   const all = await getInbox();
   const inSource = source ? all.filter((i) => i.source === source) : all;
   const items = inSource.filter(view.match);
-  const todo = (list: Interaction[]) => list.filter((i) => i.state !== "handled").length;
+  const todo = (list: Interaction[]) => list.filter(VIEWS[0].match).length;
 
   const href = (s: string | null, v: string) => {
     const q = new URLSearchParams();

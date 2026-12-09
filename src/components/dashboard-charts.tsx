@@ -140,7 +140,8 @@ function Topics({ inbox }: { inbox: Interaction[] }) {
   );
 }
 
-export function DashboardCharts({ inbox }: { inbox: Interaction[] }) {
+export function DashboardCharts({ inbox: everything }: { inbox: Interaction[] }) {
+  const inbox = everything.filter((i) => i.topic !== "spam"); // spam is not customer feedback
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Satisfaction inbox={inbox} />

@@ -14,10 +14,12 @@ async function ownerId() {
   return owner;
 }
 
-function stateOf(answered: boolean, list: Suggestion[]): InteractionState {
+function stateOf(answered: boolean, list: Suggestion[], labelled: boolean, topic: string | null): InteractionState {
   if (list.some((s) => s.status === "pending")) return "needs-you";
-  if (!list.length) return answered ? "handled" : "new";
-  return "handled";
+  if (list.length || answered) return "handled";
+  if (!labelled) return "new";
+  // The agent has read it (one call gives labels and actions) but proposed nothing.
+  return topic === "spam" ? "spam" : "needs-you";
 }
 
 /** Every comment/review on the owner's content, newest first, across all sources. */
@@ -72,28 +74,27 @@ export async function getInbox(): Promise<Interaction[]> {
       post: { id: c.postId, body: c.postBody },
       answers,
       suggestions: list,
-      state: stateOf(answers.length > 0, list),
+      state: stateOf(answers.length > 0, list, c.sentiment !== null, c.topic),
     };
   });
 }
 
-/** Comments the agent has not proposed anything for yet. */
+/** Items the agent has not read yet: no labels. One LLM call gives labels and actions, so a labelled item is done. */
 export async function getAgentQueue() {
   const owner = await ownerId();
-  // Also items the agent already handled but never classified (classifyOnly: no new actions for those).
-  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean; sentiment: string | null }>(
+  // classifyOnly: already has suggestions (handled before labels existed, or labelling failed): labels only.
+  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean }>(
     `select * from (
        select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment,
               exists (select 1 from suggestions s where s.reply_id = r.id) as "classifyOnly"
          from replies r join posts p on p.id = r.post_id join users u on u.id = r.author_id
         where p.author_id = $1 and r.author_id <> $1 and r.parent_reply_id is null) q
-      where not q."classifyOnly" or q.sentiment is null
+      where q.sentiment is null
       order by q.created_at`,
     [owner.id],
   );
-  return rows.map(({ id, text, source, author, classifyOnly, sentiment }) => ({
+  return rows.map(({ id, text, source, author, classifyOnly }) => ({
     id, text, source, author, classifyOnly,
-    needsLabel: sentiment === null,
     kind: sourceKind(source),
     business: owner.name,
   }));

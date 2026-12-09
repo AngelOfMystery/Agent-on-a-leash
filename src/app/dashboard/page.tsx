@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DashboardCharts } from "@/components/dashboard-charts";
 import { DashboardChat } from "@/components/dashboard-chat";
 import { OwnerLogin } from "@/components/owner-login";
@@ -7,6 +8,7 @@ import { upcomingBookings } from "@/lib/bookings";
 import { getInbox } from "@/lib/inbox";
 import { RULES, RULE_LABEL } from "@/lib/rules";
 import { getOwner } from "@/lib/session";
+import { fromLocal, toLocal } from "@/lib/shop";
 import { SOURCES, sourceLabel } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -54,11 +56,67 @@ function Fold({ title, kicker, summary, children }: { title: string; kicker: str
   );
 }
 
+/** Time periods for the business charts. Months are calendar months back from today (Helsinki). */
+const PERIODS = [
+  { id: "7d", label: "Last 7 days", days: 7 },
+  { id: "1m", label: "Last month", months: 1 },
+  { id: "3m", label: "Last 3 months", months: 3 },
+  { id: "6m", label: "Last 6 months", months: 6 },
+  { id: "custom", label: "Custom" },
+] as const;
+
+const isDate = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** [from, to) for the chosen period, plus the dates shown in the custom form. */
+function periodRange(params: { period?: string; from?: string; to?: string }) {
+  const period = PERIODS.find((p) => p.id === params.period) ?? PERIODS[0];
+  const today = toLocal(new Date()).date;
+  if (period.id === "custom") {
+    const from = isDate(params.from) ? params.from : today;
+    const to = isDate(params.to) ? params.to : today;
+    const end = fromLocal(to, "00:00");
+    end.setUTCDate(end.getUTCDate() + 1); // the "to" day is included
+    return { period, from, to, start: fromLocal(from, "00:00"), end };
+  }
+  const start = new Date();
+  if ("days" in period) start.setUTCDate(start.getUTCDate() - period.days);
+  else start.setUTCMonth(start.getUTCMonth() - period.months);
+  return { period, from: toLocal(start).date, to: today, start, end: null };
+}
+
+function PeriodPicker({ range }: { range: ReturnType<typeof periodRange> }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Charts period</span>
+      {PERIODS.filter((p) => p.id !== "custom").map((p) => (
+        <Link
+          key={p.id}
+          href={p.id === "7d" ? "/dashboard" : `/dashboard?period=${p.id}`}
+          className={`rounded-full border px-3 py-1 font-semibold ${range.period.id === p.id ? "border-moss bg-moss text-shell" : "border-line bg-card text-ink hover:border-line-strong"}`}
+        >
+          {p.label}
+        </Link>
+      ))}
+      <form action="/dashboard" className={`flex items-center gap-1.5 rounded-full border px-3 py-0.5 ${range.period.id === "custom" ? "border-moss" : "border-line"} bg-card`}>
+        <input type="hidden" name="period" value="custom" />
+        <span className="font-semibold">Custom</span>
+        <input type="date" name="from" defaultValue={range.from} max={range.to} className="bg-transparent text-[12px]" aria-label="From" />
+        <span className="text-muted">to</span>
+        <input type="date" name="to" defaultValue={range.to} className="bg-transparent text-[12px]" aria-label="To" />
+        <button className="font-semibold text-moss">Apply</button>
+      </form>
+    </div>
+  );
+}
+
+type Props = { searchParams: Promise<{ period?: string; from?: string; to?: string }> };
+
 /** Page 2: how the automatic agent is doing, across sources. No manual runs: the agent loop polls every 15 s. */
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: Props) {
   const owner = await getOwner();
   if (!owner) return <OwnerLogin />;
 
+  const range = periodRange(await searchParams);
   const [inbox, bookings] = await Promise.all([getInbox(), upcomingBookings()]);
   const count = (state: string, list = inbox) => list.filter((i) => i.state === state).length;
   const activity = inbox
@@ -90,7 +148,13 @@ export default async function DashboardPage() {
       </div>
 
       <div className="mt-4 space-y-4">
-        <DashboardCharts inbox={inbox} />
+        <PeriodPicker range={range} />
+        <DashboardCharts
+          inbox={inbox.filter((i) => {
+            const t = new Date(i.createdAt);
+            return t >= range.start && (!range.end || t < range.end);
+          })}
+        />
 
         <Card kicker="Sources" title="By platform">
           <table className="mt-3 w-full text-left text-[13px]">

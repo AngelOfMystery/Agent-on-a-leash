@@ -14,8 +14,9 @@ export type Suggestion = {
 
 export type Person = { name: string; handle: string; accent: string; avatarUrl: string | null };
 
-/** needs-you: a suggestion waits for the owner · new: the agent has not looked yet · handled: nothing left to do */
-export type InteractionState = "needs-you" | "new" | "handled";
+/** needs-you: waits for the owner · new: the agent has not looked yet · handled: nothing left to do ·
+ * spam: the agent labelled it spam and proposed nothing */
+export type InteractionState = "needs-you" | "new" | "handled" | "spam";
 
 /** One comment or review on the business's content, with everything the owner needs to act on it. */
 export type Interaction = {
