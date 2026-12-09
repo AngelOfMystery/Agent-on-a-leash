@@ -30,26 +30,35 @@ def log(**entry) -> None:
 SKIP: set[int] = set()  # items the agent chose to ignore or the app refused; don't ask the LLM again
 
 # Private messages get no likes; public comments and reviews cannot be booked from.
+BATCH = 20  # items per LLM call; the rest wait for the next tick (oldest first)
+
 ACTIONS = {"message": ("reply", "book"), "comment": ("like", "reply"), "review": ("like", "reply")}
 
 
 def run_once() -> None:
     queue = api.queue()
-    for item in queue["items"]:
-        if item["id"] in SKIP:
+    items = [i for i in queue["items"] if i["id"] not in SKIP][:BATCH]
+    if not items:
+        return
+    # One LLM call for everything that arrived since the last tick: labels for all, actions for the new ones.
+    results = agent.process(items, items[0]["business"], queue["calendar"])
+    print(f"\n🧠 one call: {len(results)}/{len(items)} items answered")
+    for item in items:
+        result = results.get(item["id"])
+        if result is None:  # skipped or unreadable answer: it stays in the queue for the next tick
             continue
         print(f"\n📥 [{item['source']} {item['kind']}] {item['author']}: {item['text'][:120]}")
-        allowed = ACTIONS.get(item["kind"], ("reply",))
-        meta, proposed = agent.propose(item, item["business"], queue["calendar"])
-        try:  # sentiment/topic feed the dashboard charts only
-            api.classify(item["id"], meta.get("sentiment"), meta.get("topic"))
-            print(f"   🏷️  {meta.get('sentiment')} · {meta.get('topic')}")
-        except httpx.HTTPStatusError as exc:
-            print(f"   ⚠️ not classified: {exc}")
+        if item.get("needsLabel"):  # sentiment/topic feed the dashboard charts only
+            try:
+                api.classify(item["id"], result["sentiment"], result["topic"])
+                print(f"   🏷️  {result['sentiment']} · {result['topic']}")
+            except httpx.HTTPStatusError as exc:
+                print(f"   ⚠️ not classified: {exc}")
         if item.get("classifyOnly"):  # handled before classification existed: only backfill the labels
             SKIP.add(item["id"])
             continue
-        actions = [a for a in proposed if a["type"] in allowed]
+        allowed = ACTIONS.get(item["kind"], ("reply",))
+        actions = [a for a in result["actions"] if a["type"] in allowed]
         if not actions:
             print("   💤 agent proposed nothing")
             SKIP.add(item["id"])

@@ -81,7 +81,7 @@ export async function getInbox(): Promise<Interaction[]> {
 export async function getAgentQueue() {
   const owner = await ownerId();
   // Also items the agent already handled but never classified (classifyOnly: no new actions for those).
-  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean }>(
+  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean; sentiment: string | null }>(
     `select * from (
        select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment,
               exists (select 1 from suggestions s where s.reply_id = r.id) as "classifyOnly"
@@ -91,8 +91,9 @@ export async function getAgentQueue() {
       order by q.created_at`,
     [owner.id],
   );
-  return rows.map(({ id, text, source, author, classifyOnly }) => ({
+  return rows.map(({ id, text, source, author, classifyOnly, sentiment }) => ({
     id, text, source, author, classifyOnly,
+    needsLabel: sentiment === null,
     kind: sourceKind(source),
     business: owner.name,
   }));

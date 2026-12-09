@@ -47,7 +47,8 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
   - `rules.py` is the leash: plain regex/code, **no LLM**. `check()` returns allow / ask per proposed action.
     First matching rule wins, default is ask. Nothing is blocked: the platforms already filter spam and
     scams, and risky drafts (links, promises) go to the owner flagged instead.
-  - `agent.py` asks the LLM for classification + proposed actions. It never executes anything.
+  - `agent.py` makes one LLM call per tick for the whole queue: labels (sentiment + topic) for every item and
+    proposed actions for the new ones. It never executes anything.
   - `main.py` is the loop; every decision is also appended to `agent/audit.jsonl`. It also limits actions by
     kind: messages get reply/book, public comments and reviews get like/reply.
 - `maya_king_agent_guidelines.md` is the **single** instruction document for both agents (tone, risk
