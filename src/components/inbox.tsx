@@ -15,7 +15,7 @@ const STATE: Record<InteractionState, { label: string; className: string }> = {
   handled: { label: "Handled", className: "bg-emerald-100 text-emerald-800" },
 };
 
-async function post(url: string, body: unknown) {
+export async function post(url: string, body: unknown) {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (response.ok) return null;
   const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -74,7 +74,7 @@ function InteractionCard({ item, showSource }: { item: Interaction; showSource: 
             <span className={`ml-auto rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase ${state.className}`}>{state.label}</span>
           </div>
           <p className="mt-1.5 whitespace-pre-line text-[14px] leading-relaxed text-ink">{item.body}</p>
-          <p className="mt-1 truncate text-[11.5px] text-muted">On: {item.post.body.split("\n")[0]}</p>
+          <p className="mt-1 truncate text-[11.5px] text-muted">{item.kind === "message" ? "Private message" : `On: ${item.post.body.split("\n")[0]}`}</p>
 
           {item.answers.map((a) => (
             <div key={a.id} className="mt-2 border-l-2 border-moss/30 pl-3">
@@ -84,25 +84,27 @@ function InteractionCard({ item, showSource }: { item: Interaction; showSource: 
           ))}
 
           {item.suggestions.map((s) => (
-            <SuggestionCard key={s.id} suggestion={s} disabled={busy} onDecide={(confirm, body) => act(`/api/suggestions/${s.id}`, { confirm, body }, confirm ? "Done, sent as the business." : "Suggestion dismissed.")} />
+            <SuggestionCard key={s.id} suggestion={s} disabled={busy} onDecide={(confirm, body) => act(`/api/suggestions/${s.id}`, { confirm, body }, confirm ? (s.action === "book" ? "Booking confirmed." : "Done, sent as the business.") : "Suggestion dismissed.")} />
           ))}
 
           <div className="mt-3 flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void act(`/api/interactions/${item.id}`, { action: item.liked ? "unlike" : "like" }, item.liked ? "Like removed." : "Liked.")}
-              className={`h-7 rounded-full border px-3 text-[12px] font-semibold disabled:opacity-50 ${item.liked ? "border-rose/30 bg-rose/10 text-rose" : "border-line text-ink-soft hover:bg-paper"}`}
-            >
-              {item.liked ? "♥ Liked" : "♡ Like"}
-            </button>
+            {item.kind !== "message" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act(`/api/interactions/${item.id}`, { action: item.liked ? "unlike" : "like" }, item.liked ? "Like removed." : "Liked.")}
+                className={`h-7 rounded-full border px-3 text-[12px] font-semibold disabled:opacity-50 ${item.liked ? "border-rose/30 bg-rose/10 text-rose" : "border-line text-ink-soft hover:bg-paper"}`}
+              >
+                {item.liked ? "♥ Liked" : "♡ Like"}
+              </button>
+            )}
             <button type="button" onClick={() => setReplying((v) => !v)} className="h-7 rounded-full border border-line px-3 text-[12px] font-semibold text-ink-soft hover:bg-paper">
               Reply
             </button>
           </div>
           {replying && (
             <form onSubmit={sendReply} className="mt-2 flex items-end gap-2">
-              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} rows={2} autoFocus placeholder="Write a reply as the business…" className="min-w-0 flex-1 rounded-xl border border-line bg-shell px-3 py-2 text-[13px] outline-none focus:border-moss/40" />
+              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} rows={2} autoFocus placeholder={item.kind === "message" ? "Write a message as the business…" : "Write a reply as the business…"} className="min-w-0 flex-1 rounded-xl border border-line bg-shell px-3 py-2 text-[13px] outline-none focus:border-moss/40" />
               <button type="submit" disabled={busy || !draft.trim()} className="h-8 rounded-full bg-moss px-3.5 text-[12px] font-semibold text-shell disabled:opacity-50">
                 Send
               </button>
@@ -118,7 +120,7 @@ function SuggestionCard({ suggestion, disabled, onDecide }: { suggestion: Sugges
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(suggestion.body);
   const rule = RULE_LABEL[suggestion.rule] ?? suggestion.rule;
-  const what = suggestion.action === "like" ? "like" : "reply";
+  const what = suggestion.action === "book" ? "booking" : suggestion.action;
 
   if (suggestion.status === "dismissed") return <p className="mt-2 text-[11px] text-muted">🤖 Suggested {what} · dismissed</p>;
   if (suggestion.status === "done") {
@@ -135,6 +137,7 @@ function SuggestionCard({ suggestion, disabled, onDecide }: { suggestion: Sugges
         <span className="text-moss">🤖 Agent suggests · {what}</span>
         <span className="font-normal normal-case tracking-normal text-muted"> — {rule}</span>
       </p>
+      {suggestion.action === "book" && <p className="mt-1 text-[13px] font-semibold text-ink">📅 {suggestion.body}</p>}
       {suggestion.action === "reply" &&
         (editing ? (
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} rows={3} className="mt-1.5 w-full rounded-lg border border-line bg-card p-2 text-[13px] focus:border-moss/40 focus:outline-none" />

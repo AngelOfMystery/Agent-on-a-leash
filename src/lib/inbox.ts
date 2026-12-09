@@ -3,7 +3,7 @@ import { db, pool } from "@/db";
 import { posts, replies, suggestions, users } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
 import { OWNER_HANDLE } from "@/lib/owner";
-import { SOURCES, type SourceId } from "@/lib/sources";
+import { sourceKind, sourceLabel, type SourceId } from "@/lib/sources";
 import type { Interaction, InteractionState, Suggestion } from "@/lib/types";
 
 async function ownerId() {
@@ -59,6 +59,7 @@ export async function getInbox(): Promise<Interaction[]> {
     return {
       id: c.id,
       source: c.source,
+      kind: sourceKind(c.source),
       author: { name: c.name, handle: c.handle, accent: c.accent, avatarUrl: c.avatarUrl },
       body: c.body,
       createdAt: c.createdAt.toISOString(),
@@ -84,20 +85,24 @@ export async function getAgentQueue() {
   );
   return rows.map((r) => ({
     ...r,
-    kind: SOURCES.find((s) => s.id === r.source)?.kind ?? "comment",
+    kind: sourceKind(r.source),
     business: owner.name,
   }));
 }
 
-/** An incoming comment from a source, as a platform sync would deliver it. */
+/** An incoming comment or message from a source, as a platform sync would deliver it. */
 export async function addIncoming(input: { source: SourceId; author: string; text: string }) {
   const owner = await ownerId();
-  const [post] = await db
+  let [post] = await db
     .select({ id: posts.id })
     .from(posts)
     .where(and(eq(posts.authorId, owner.id), eq(posts.source, input.source)))
     .orderBy(desc(posts.createdAt))
     .limit(1);
+  // Message sources need no post of ours: open their channel on the first message.
+  if (!post && sourceKind(input.source) === "message") {
+    [post] = await db.insert(posts).values({ authorId: owner.id, source: input.source, body: `${sourceLabel(input.source)} messages` }).returning({ id: posts.id });
+  }
   if (!post) return null;
   const handle = input.author.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "anonymous";
   await db.insert(users).values({ handle, name: input.author, accent: "indigo" }).onConflictDoNothing();

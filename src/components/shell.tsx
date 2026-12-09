@@ -4,11 +4,12 @@ import { AutoRefresh, LogoutButton } from "@/components/owner-login";
 
 const NAV = [
   { href: "/", label: "Inbox", id: "inbox" },
+  { href: "/bookings", label: "Bookings", id: "bookings" },
   { href: "/dashboard", label: "Dashboard", id: "dashboard" },
 ] as const;
 
 /** App chrome for the owner's pages. Refreshes data every 15 s, in step with the agent loop. */
-export function Shell({ active, business, children }: { active: "inbox" | "dashboard"; business: string; children: ReactNode }) {
+export function Shell({ active, business, children }: { active: (typeof NAV)[number]["id"]; business: string; children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <AutoRefresh seconds={15} />

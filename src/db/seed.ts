@@ -1,12 +1,13 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { posts, replies, users } from "@/db/schema";
+import { bookings, posts, replies, users } from "@/db/schema";
 import { OWNER_HANDLE } from "@/lib/owner";
+import { fromLocal, openingHours, toLocal } from "@/lib/shop";
 import type { SourceId } from "@/lib/sources";
 
 /**
  * Demo content standing in for what a platform sync would pull in: the business's
- * profile/post on each source and the comments and reviews on them.
+ * profile/post on each source and the comments and reviews on them, private messages, and a few bookings.
  * `ensureSeed` only writes when the users table is empty.
  */
 
@@ -19,6 +20,9 @@ const SEED_USERS = [
   { handle: "theo", name: "Theo Almeida", accent: "ochre" },
   { handle: "dev", name: "Devon Ross", accent: "olive" },
   { handle: "lucia", name: "Lucia Ferreira", accent: "rose" },
+  { handle: "aino", name: "Aino Virtanen", accent: "teal" },
+  { handle: "mikko", name: "Mikko Laine", accent: "ochre" },
+  { handle: "sofia", name: "Sofia Chen", accent: "plum" },
 ];
 
 /** One post (or profile) per source; comments attach to it. */
@@ -26,6 +30,10 @@ const SEED_POSTS: { source: SourceId; body: string; hoursAgo: number }[] = [
   { source: "google", hoursAgo: 24 * 400, body: "Maya King offers acupuncture, Gua Sha, traditional Chinese massage and dry cupping in Helsinki. Treatments are provided by Yulan Niu, an experienced practitioner and educator in traditional Chinese medicine. Each treatment is tailored to individual needs, supporting overall well-being in a calm and welcoming environment." },
   { source: "instagram", hoursAgo: 30, body: "🌿 Restore balance. Relax. Reconnect with yourself.\n\nAt Acupuncture and Chinese treatment Maya King, we combine traditional Chinese treatment methods with personalised care to support your well-being.\n\nDiscover our acupuncture, cupping therapy and Chinese therapeutic massage in a calm and welcoming environment.\n\n✨ Take a moment for yourself.\n📩 Contact us to book your appointment!\n\n#Acupuncture #ChineseMedicine #HolisticWellbeing #SelfCare #MayaKing" },
   { source: "facebook", hoursAgo: 52, body: "Our December hours are on our booking page. Book ahead for the holidays: the last weeks of the year fill up fast. 🌿" },
+  // Message sources: one channel each that private messages attach to.
+  { source: "instagram_dm", hoursAgo: 24 * 400, body: "Instagram DMs messages" },
+  { source: "messenger", hoursAgo: 24 * 400, body: "Messenger messages" },
+  { source: "whatsapp", hoursAgo: 24 * 400, body: "WhatsApp messages" },
 ];
 
 const SEED_COMMENTS: { source: SourceId; handle: string; body: string; minutesAgo: number }[] = [
@@ -45,7 +53,25 @@ const SEED_COMMENTS: { source: SourceId; handle: string; body: string; minutesAg
   { source: "facebook", handle: "dev", body: "Kiitos Yulan! Ihana ja rauhallinen hoito, tulen varmasti uudestaan.", minutesAgo: 900 },
   { source: "facebook", handle: "theo", body: "The massage was good, but I waited 25 minutes past my booking time.", minutesAgo: 500 },
   { source: "facebook", handle: "lucia", body: "Win a free iPhone! Verify your account at www.free-prize-now.com", minutesAgo: 90 },
+  { source: "whatsapp", handle: "aino", body: "Hi! Could I book an acupuncture session next Tuesday afternoon? Around 15:00 would be perfect. – Aino", minutesAgo: 45 },
+  { source: "messenger", handle: "mikko", body: "Hei! Onko teillä vapaita aikoja hierontaan lauantaina?", minutesAgo: 30 },
+  { source: "instagram_dm", handle: "sofia", body: "Hi, where exactly are you located and is there parking nearby? Also do you take ePassi?", minutesAgo: 20 },
 ];
+
+/** Confirmed demo bookings on the next open days (Helsinki time). */
+function seedBookings(now: number) {
+  const hours = openingHours();
+  const days: string[] = [];
+  for (let i = 1; days.length < 2 && i < 14; i++) {
+    const day = toLocal(new Date(now + i * 86_400_000));
+    if (hours[day.weekday]) days.push(day.date);
+  }
+  return [
+    { customer: "Amara Okafor", service: "Acupuncture", minutes: 60, startsAt: fromLocal(days[0], "11:00"), note: "Returning customer" },
+    { customer: "Theo Almeida", service: "Traditional Chinese massage", minutes: 60, startsAt: fromLocal(days[0], "13:00"), note: "" },
+    { customer: "Priya Raman", service: "Facial Gua Sha", minutes: 45, startsAt: fromLocal(days[1], "10:00"), note: "" },
+  ];
+}
 
 let seedPromise: Promise<void> | null = null;
 
@@ -76,6 +102,8 @@ async function runSeed() {
       body: c.body,
       createdAt: new Date(now - c.minutesAgo * 60_000),
     })));
+
+    await tx.insert(bookings).values(seedBookings(now));
   });
 }
 

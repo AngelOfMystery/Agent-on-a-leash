@@ -5,6 +5,7 @@ import { boolean, integer, pgTable, serial, text, timestamp, uniqueIndex } from 
  * posts    = the business's own posts / profiles on each source (platform)
  * replies  = comments and reviews on them; the business's own answers have parentReplyId set
  * suggestions = what the agent proposed for a comment, the rule decision and the human outcome (audit log)
+ * bookings = the shop's appointments; a booking the agent proposed from a message starts as "requested"
  */
 
 export const users = pgTable("users", {
@@ -19,7 +20,7 @@ export const users = pgTable("users", {
 export const posts = pgTable("posts", {
   id: serial("id").primaryKey(),
   authorId: integer("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  source: text("source").notNull(), // google | instagram | facebook (see src/lib/sources.ts)
+  source: text("source").notNull(), // see src/lib/sources.ts; message sources have one channel post each
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -38,7 +39,7 @@ export const replies = pgTable("replies", {
 export const suggestions = pgTable("suggestions", {
   id: serial("id").primaryKey(),
   replyId: integer("reply_id").notNull().references(() => replies.id, { onDelete: "cascade" }),
-  action: text("action").notNull(), // like | reply
+  action: text("action").notNull(), // like | reply | book
   body: text("body").notNull().default(""),
   reason: text("reason").notNull().default(""),
   decision: text("decision").notNull(), // allow | ask
@@ -46,3 +47,17 @@ export const suggestions = pgTable("suggestions", {
   status: text("status").notNull().default("pending"), // pending | done | dismissed
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("suggestions_reply_action_unique").on(table.replyId, table.action)]);
+
+export const bookings = pgTable("bookings", {
+  id: serial("id").primaryKey(),
+  customer: text("customer").notNull(),
+  service: text("service").notNull(), // a service name from shop_info.md
+  minutes: integer("minutes").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("confirmed"), // requested | confirmed | declined | cancelled
+  source: text("source").notNull().default("owner"), // a source id, or "owner" when added by hand
+  // The message the request came from, if any.
+  replyId: integer("reply_id").references(() => replies.id, { onDelete: "set null" }),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("bookings_reply_unique").on(table.replyId)]);

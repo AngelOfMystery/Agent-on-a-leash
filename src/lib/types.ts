@@ -1,7 +1,7 @@
 export type Suggestion = {
   id: number;
   replyId: number;
-  action: "like" | "reply";
+  action: "like" | "reply" | "book";
   body: string;
   reason: string;
   decision: "allow" | "ask";
@@ -19,6 +19,7 @@ export type InteractionState = "needs-you" | "new" | "handled";
 export type Interaction = {
   id: number;
   source: string;
+  kind: "review" | "comment" | "message";
   author: Person;
   body: string;
   createdAt: string;

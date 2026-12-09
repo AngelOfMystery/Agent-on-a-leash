@@ -17,7 +17,7 @@ const VIEWS = [
 
 type Props = { searchParams: Promise<{ source?: string; view?: string }> };
 
-/** Page 1: every comment and review, per source, with the agent's suggestions to confirm, edit or dismiss. */
+/** Page 1: every comment, review and private message, per source, with the agent's suggestions to confirm, edit or dismiss. */
 export default async function InboxPage({ searchParams }: Props) {
   const owner = await getOwner();
   if (!owner) return <OwnerLogin />;
@@ -43,7 +43,7 @@ export default async function InboxPage({ searchParams }: Props) {
     <Shell active="inbox" business={owner.name}>
       <h1 className="font-display text-3xl tracking-tight">Inbox</h1>
       <p className="mt-1 text-[13px] text-muted">
-        Comments and reviews from every source. The agent checks new ones every 15 seconds; anything public waits for you.
+        Comments, reviews and private messages from every source. The agent checks new ones every 15 seconds; anything it writes waits for you.
       </p>
 
       <div className="mt-5 flex flex-wrap gap-2">

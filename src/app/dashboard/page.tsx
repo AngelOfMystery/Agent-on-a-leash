@@ -2,6 +2,7 @@ import { DashboardChat } from "@/components/dashboard-chat";
 import { OwnerLogin } from "@/components/owner-login";
 import { Shell } from "@/components/shell";
 import { formatExact, formatRelative } from "@/lib/format";
+import { upcomingBookings } from "@/lib/bookings";
 import { getInbox } from "@/lib/inbox";
 import { RULES, RULE_LABEL } from "@/lib/rules";
 import { getOwner } from "@/lib/session";
@@ -39,7 +40,7 @@ export default async function DashboardPage() {
   const owner = await getOwner();
   if (!owner) return <OwnerLogin />;
 
-  const inbox = await getInbox();
+  const [inbox, bookings] = await Promise.all([getInbox(), upcomingBookings()]);
   const count = (state: string, list = inbox) => list.filter((i) => i.state === state).length;
   const activity = inbox
     .flatMap((i) => i.suggestions.map((s) => ({ ...s, source: i.source, author: i.author.name, text: i.body })))
@@ -62,10 +63,11 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Needs you" value={count("needs-you")} note="Suggestions waiting for approval" />
         <Stat label="Agent reading" value={count("new")} note="Arrived, not processed yet" />
         <Stat label="Done automatically" value={auto} note="Safe likes sent by the agent" />
+        <Stat label="Bookings" value={bookings.filter((b) => b.status === "confirmed").length} note={`Upcoming · ${bookings.filter((b) => b.status === "requested").length} requests waiting`} />
       </div>
 
       <div className="mt-4 space-y-4">

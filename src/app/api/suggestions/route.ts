@@ -10,18 +10,21 @@ export async function POST(request: Request) {
   const replyId = Number(p?.replyId);
   const action = p?.action;
   const decision = p?.decision;
-  if (!Number.isInteger(replyId) || (action !== "like" && action !== "reply")
+  if (!Number.isInteger(replyId) || (action !== "like" && action !== "reply" && action !== "book")
       || (decision !== "allow" && decision !== "ask")) {
-    return Response.json({ error: "Need replyId, action like|reply, decision allow|ask" }, { status: 400 });
+    return Response.json({ error: "Need replyId, action like|reply|book, decision allow|ask" }, { status: 400 });
   }
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-  const row = await createSuggestion({
+  const b = p?.booking as Record<string, unknown> | undefined;
+  const result = await createSuggestion({
     replyId,
     action,
     decision: String(decision),
     body: str(p?.body, 280),
     reason: str(p?.reason, 300),
     rule: str(p?.rule, 60),
+    booking: action === "book" && b ? { service: str(b.service, 100), start: str(b.start, 16), customer: str(b.customer, 60) } : undefined,
   });
-  return Response.json({ suggestion: row }, { status: row ? 201 : 200 });
+  if ("error" in result) return Response.json({ error: result.error }, { status: result.status });
+  return Response.json(result, { status: result.suggestion ? 201 : 200 });
 }

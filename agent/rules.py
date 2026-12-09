@@ -18,6 +18,8 @@ def check(action: dict, item: dict) -> tuple[str, str, str]:
         return ASK, "no_links", "proposed text contains a link; check it before posting"
     if PROMISE.search(text):
         return ASK, "no_promises", "proposed text makes a commercial promise; check it before posting"
+    if action["type"] == "book":
+        return ASK, "owner_confirms_bookings", "a booking commits the owner's time; the app also checks the slot is free"
     if action.get("risk") == "high":
         return ASK, "urgent_escalation", "guidelines level 3: hygiene, safety, privacy, harm or legal risk; owner must decide"
     if action["type"] == "like" and action.get("risk") != "low":
@@ -25,5 +27,5 @@ def check(action: dict, item: dict) -> tuple[str, str, str]:
     if action["type"] == "like":
         return ALLOW, "safe_like", "a like says nothing that can go wrong"
     if action["type"] in ("reply", "post"):
-        return ASK, "human_reviews_text", "public text needs human approval"
+        return ASK, "human_reviews_text", "text sent as the business needs human approval"
     return ASK, "default", "no rule matched"

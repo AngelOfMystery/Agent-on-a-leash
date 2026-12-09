@@ -10,16 +10,28 @@ http = httpx.Client(base_url=BASE, timeout=20,
                     headers={"Authorization": f"Bearer {TOKEN}"} if TOKEN else {})
 
 
-def comments() -> list[dict]:
-    """Comments and reviews, from every source, that have no suggestion yet:
-    [{id, kind: review|comment, source, business, author, text}]"""
+def queue() -> dict:
+    """Comments, reviews and private messages, from every source, that have no suggestion yet,
+    and the shop's free booking slots:
+    {items: [{id, kind: review|comment|message, source, business, author, text}],
+     calendar: {now, timezone, free: [{date, weekday, free: ["10:00–12:00", ...]}]}}"""
     response = http.get("/api/agent/inbox")
     response.raise_for_status()
-    return response.json()["items"]
+    return response.json()
 
 
 def suggest(reply_id: int, action: dict, decision: str, rule: str) -> None:
-    http.post("/api/suggestions", json={
+    """Raises httpx.HTTPStatusError when the app refuses, e.g. a booking slot that is not free."""
+    payload = {
         "replyId": reply_id, "action": action["type"], "body": action.get("text", ""),
         "reason": action.get("reason", ""), "decision": decision, "rule": rule,
-    }).raise_for_status()
+    }
+    if action["type"] == "book":
+        payload["booking"] = {k: action.get(k, "") for k in ("service", "start", "customer")}
+    response = http.post("/api/suggestions", json=payload)
+    if response.is_error:
+        try:
+            message = response.json().get("error", response.text)
+        except ValueError:
+            message = response.text
+        raise httpx.HTTPStatusError(message, request=response.request, response=response)

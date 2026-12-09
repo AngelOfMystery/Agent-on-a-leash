@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { posts, replies, suggestions } from "@/db/schema";
+import { bookingForReply, describeBooking, requestBooking, setBookingStatus } from "@/lib/bookings";
 
 /** Likes or answers a comment as the business (the post's author). */
 export async function execute(s: { replyId: number; action: string; body: string }) {
@@ -25,11 +26,23 @@ export async function createSuggestion(input: {
   reason: string;
   decision: string;
   rule: string;
+  booking?: { service: string; start: string; customer: string };
 }) {
-  const status = input.decision === "allow" ? "done" : "pending";
-  const [row] = await db.insert(suggestions).values({ ...input, status }).onConflictDoNothing().returning();
-  if (row && input.decision === "allow") await execute(row);
-  return row ?? null;
+  const { booking: request, ...fields } = input;
+  if (input.action === "book") {
+    // A booking always waits for the owner, whatever the caller decided.
+    fields.decision = "ask";
+    const [source] = await db.select({ source: posts.source }).from(replies)
+      .innerJoin(posts, eq(replies.postId, posts.id)).where(eq(replies.id, input.replyId));
+    if (!source || !request) return { error: "A book suggestion needs an existing message and booking details", status: 400 };
+    const result = await requestBooking({ replyId: input.replyId, source: source.source, ...request });
+    if ("error" in result) return result;
+    fields.body = describeBooking(result.booking);
+  }
+  const status = fields.decision === "allow" ? "done" : "pending";
+  const [row] = await db.insert(suggestions).values({ ...fields, status }).onConflictDoNothing().returning();
+  if (row && fields.decision === "allow") await execute(row);
+  return { suggestion: row ?? null };
 }
 
 /** Human decision from the inbox. Only the post's author (the owner) may decide. */
@@ -43,6 +56,13 @@ export async function decideSuggestion(id: number, ownerId: number, confirm: boo
   if (!row) return { error: "Unknown suggestion", status: 404 };
   if (row.authorId !== ownerId) return { error: "Only the shop owner can decide", status: 403 };
   if (row.s.status !== "pending") return { error: "Already decided", status: 409 };
+
+  if (row.s.action === "book") {
+    const booking = await bookingForReply(row.s.replyId);
+    if (!booking) return { error: "The booking request is gone", status: 404 };
+    const result = await setBookingStatus(booking.id, confirm ? "confirmed" : "declined");
+    return "error" in result ? result : { ok: true, status: 200 };
+  }
 
   const body = (editedBody ?? row.s.body).trim().slice(0, 280);
   const claimed = await db
