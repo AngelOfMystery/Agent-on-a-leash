@@ -38,6 +38,13 @@ def suggest(reply_id: int, action: dict, decision: str, rule: str) -> None:
         raise httpx.HTTPStatusError(message, request=response.request, response=response)
 
 
+def failed(reply_id: int) -> int:
+    """No usable answer for this item this tick. Returns the failure count; at 3 the app stops queueing it."""
+    response = http.post("/api/agent/failed", json={"replyId": reply_id})
+    response.raise_for_status()
+    return response.json()["failures"]
+
+
 def classify(reply_id: int, sentiment: str | None, topic: str | None) -> None:
     """Store the item's sentiment (positive|mixed|neutral|negative) and topic for the dashboard."""
     http.post("/api/agent/classify", json={"replyId": reply_id, "sentiment": sentiment, "topic": topic}).raise_for_status()

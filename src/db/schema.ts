@@ -38,6 +38,8 @@ export const replies = pgTable("replies", {
   topic: text("topic"),
   // Star rating (1–5) that comes with a Google review from the platform; null for everything else.
   rating: integer("rating"),
+  // Times the agent tried to read this item and got no usable answer; it stops trying at AGENT_MAX_TRIES.
+  agentFailures: integer("agent_failures").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

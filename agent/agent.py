@@ -80,7 +80,7 @@ def process(items: list[dict], business: str, calendar: dict) -> dict[int, dict]
         if not isinstance(entry, dict) or entry.get("id") not in ids:
             continue
         risk = entry.get("risk") if entry.get("risk") in ("low", "medium", "high") else "high"  # in doubt -> escalate
-        actions = [{**a, "risk": risk, "target": entry["id"], "reason": f"[{risk} risk] {a.get('reason', '')}"}
+        actions = [{**a, "risk": risk, "topic": entry.get("topic"), "target": entry["id"], "reason": f"[{risk} risk] {a.get('reason', '')}"}
                    for a in entry.get("actions") or [] if isinstance(a, dict) and a.get("type")]
         out[entry["id"]] = {"sentiment": entry.get("sentiment"), "topic": entry.get("topic"), "actions": actions}
     return out

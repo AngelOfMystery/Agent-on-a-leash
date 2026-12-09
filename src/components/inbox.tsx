@@ -92,6 +92,11 @@ function InteractionCard({ item, showSource }: { item: Interaction; showSource: 
           {item.suggestions.map((s) => (
             <SuggestionCard key={s.id} suggestion={s} disabled={busy} onDecide={(confirm, body) => act(`/api/suggestions/${s.id}`, { confirm, body }, confirm ? (s.action === "book" ? "Booking confirmed." : "Done, sent as the business.") : "Suggestion dismissed.")} />
           ))}
+          {item.state === "needs-you" && !item.suggestions.some((s) => s.status === "pending") && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900">
+              The assistant has no suggestion for this one. Reply yourself if it needs an answer.
+            </p>
+          )}
 
           <div className="mt-3 flex items-center gap-1.5">
             {item.kind !== "message" && (

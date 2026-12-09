@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, pool } from "@/db";
 import { posts, replies, suggestions, users } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
@@ -14,10 +14,13 @@ async function ownerId() {
   return owner;
 }
 
-function stateOf(answered: boolean, list: Suggestion[], labelled: boolean, topic: string | null): InteractionState {
+/** After this many unusable answers the agent gives the item up and it goes to the owner. */
+export const AGENT_MAX_TRIES = 3;
+
+function stateOf(answered: boolean, list: Suggestion[], labelled: boolean, topic: string | null, failures: number): InteractionState {
   if (list.some((s) => s.status === "pending")) return "needs-you";
   if (list.length || answered) return "handled";
-  if (!labelled) return "new";
+  if (!labelled) return failures >= AGENT_MAX_TRIES ? "needs-you" : "new";
   // The agent has read it (one call gives labels and actions) but proposed nothing.
   return topic === "spam" ? "spam" : "needs-you";
 }
@@ -34,6 +37,7 @@ export async function getInbox(): Promise<Interaction[]> {
       sentiment: replies.sentiment,
       topic: replies.topic,
       rating: replies.rating,
+      agentFailures: replies.agentFailures,
       createdAt: replies.createdAt,
       authorId: replies.authorId,
       postId: posts.id,
@@ -76,7 +80,7 @@ export async function getInbox(): Promise<Interaction[]> {
       post: { id: c.postId, body: c.postBody },
       answers,
       suggestions: list,
-      state: stateOf(answers.length > 0, list, c.sentiment !== null, c.topic),
+      state: stateOf(answers.length > 0, list, c.sentiment !== null, c.topic, c.agentFailures),
     };
   });
 }
@@ -87,13 +91,13 @@ export async function getAgentQueue() {
   // classifyOnly: already has suggestions (handled before labels existed, or labelling failed): labels only.
   const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean; rating: number | null }>(
     `select * from (
-       select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment, r.rating,
+       select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment, r.rating, r.agent_failures,
               exists (select 1 from suggestions s where s.reply_id = r.id) as "classifyOnly"
          from replies r join posts p on p.id = r.post_id join users u on u.id = r.author_id
         where p.author_id = $1 and r.author_id <> $1 and r.parent_reply_id is null) q
-      where q.sentiment is null
+      where q.sentiment is null and q.agent_failures < $2
       order by q.created_at`,
-    [owner.id],
+    [owner.id, AGENT_MAX_TRIES],
   );
   return rows.map(({ id, text, source, author, classifyOnly, rating }) => ({
     id, text, source, author, classifyOnly,
@@ -107,6 +111,13 @@ export async function getAgentQueue() {
 export async function classify(replyId: number, sentiment: Sentiment, topic: Topic) {
   const rows = await db.update(replies).set({ sentiment, topic }).where(eq(replies.id, replyId)).returning({ id: replies.id });
   return rows.length > 0;
+}
+
+/** The agent got no usable answer for this item. Returns the new count; at AGENT_MAX_TRIES it leaves the queue. */
+export async function agentFailed(replyId: number) {
+  const [row] = await db.update(replies).set({ agentFailures: sql`${replies.agentFailures} + 1` })
+    .where(eq(replies.id, replyId)).returning({ failures: replies.agentFailures });
+  return row?.failures ?? null;
 }
 
 /** An incoming comment or message from a source, as a platform sync would deliver it. */

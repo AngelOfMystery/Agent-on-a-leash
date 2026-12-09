@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 const PILL: Record<string, string> = {
   allow: "bg-emerald-100 text-emerald-800",
   ask: "bg-amber-100 text-amber-800",
+  drop: "bg-red-100 text-red-800",
 };
 
 function Stat({ label, value, note }: { label: string; value: number | string; note: string }) {
