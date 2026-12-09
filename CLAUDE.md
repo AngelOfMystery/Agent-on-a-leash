@@ -82,6 +82,9 @@ curl -H "Authorization: Bearer $AGENT_TOKEN" -H 'content-type: application/json'
   -d '{"source":"instagram","author":"Aino","text":"Excellent service! ❤️"}' localhost:3000/api/interactions
 ```
 
+Google reviews may carry mock stars: add `"rating":1..5` (stored in `replies.rating`, shown in the inbox, sent to the
+agent and averaged on the dashboard; ignored for other sources).
+
 `.env.local` (git-ignored): `DATABASE_URL`, `AGENT_TOKEN`, `OWNER_PASSWORD`, `LLM_BASE_URL`,
 `LLM_API_KEY`, optional `LLM_MODEL`. The Python agent needs `VERDA_INFERENCE_BASE_URL` and
 `VERDA_INFERENCE_API_KEY` in the shell. Both agents use the same model (`deepseek-4-1-flash-1017`).

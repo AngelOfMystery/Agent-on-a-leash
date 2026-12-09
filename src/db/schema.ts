@@ -36,6 +36,8 @@ export const replies = pgTable("replies", {
   // The agent's reading of a customer's item (src/lib/feedback.ts), for the dashboard; null until classified.
   sentiment: text("sentiment"),
   topic: text("topic"),
+  // Star rating (1–5) that comes with a Google review from the platform; null for everything else.
+  rating: integer("rating"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

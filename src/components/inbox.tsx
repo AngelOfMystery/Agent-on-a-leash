@@ -68,6 +68,11 @@ function InteractionCard({ item, showSource }: { item: Interaction; showSource: 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[13.5px] font-semibold text-ink">{item.author.name}</span>
+            {item.rating !== null && (
+              <span className="text-[13px] leading-none tracking-tight text-honey" title={`${item.rating} of 5 stars`} aria-label={`${item.rating} of 5 stars`}>
+                {"★".repeat(item.rating)}<span className="text-line-strong">{"★".repeat(5 - item.rating)}</span>
+              </span>
+            )}
             {showSource && <span className="rounded-md bg-paper px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-soft">{sourceLabel(item.source)}</span>}
             <time dateTime={item.createdAt} title={formatExact(item.createdAt)} suppressHydrationWarning className="text-[11.5px] text-muted">
               {formatRelative(item.createdAt)}
@@ -75,7 +80,7 @@ function InteractionCard({ item, showSource }: { item: Interaction; showSource: 
             <span className={`ml-auto rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase ${state.className}`}>{state.label}</span>
           </div>
           <p className="mt-1.5 whitespace-pre-line text-[14px] leading-relaxed text-ink">{item.body}</p>
-          <p className="mt-1 truncate text-[11.5px] text-muted">{item.kind === "message" ? "Private message" : `On: ${item.post.body.split("\n")[0]}`}</p>
+          <p className="mt-1 truncate text-[11.5px] text-muted">{item.kind === "message" ? "Private message" : item.kind === "review" ? `Review on your ${sourceLabel(item.source).replace(/ reviews?$/i, "")} profile` : `On: ${item.post.body.split("\n")[0]}`}</p>
 
           {item.answers.map((a) => (
             <div key={a.id} className="mt-2 border-l-2 border-moss/30 pl-3">

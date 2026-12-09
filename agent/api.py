@@ -13,7 +13,7 @@ http = httpx.Client(base_url=BASE, timeout=20,
 def queue() -> dict:
     """Comments, reviews and private messages, from every source, that the agent has not read yet,
     and the shop's free booking slots:
-    {items: [{id, kind: review|comment|message, source, business, author, text, classifyOnly}],
+    {items: [{id, kind: review|comment|message, source, business, author, text, classifyOnly, rating?}],
      (only items without labels; classifyOnly: already has suggestions, only needs labels)
      calendar: {now, timezone, free: [{date, weekday, free: ["10:00–12:00", ...]}]}}"""
     response = http.get("/api/agent/inbox")

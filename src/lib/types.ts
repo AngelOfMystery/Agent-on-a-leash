@@ -29,6 +29,8 @@ export type Interaction = {
   liked: boolean;
   sentiment: Sentiment | null;
   topic: Topic | null;
+  /** Google review stars, 1–5; null elsewhere. */
+  rating: number | null;
   post: { id: number; body: string };
   answers: { id: number; body: string; createdAt: string }[];
   suggestions: Suggestion[];

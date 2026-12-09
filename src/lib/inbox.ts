@@ -33,6 +33,7 @@ export async function getInbox(): Promise<Interaction[]> {
       liked: replies.likedByAuthor,
       sentiment: replies.sentiment,
       topic: replies.topic,
+      rating: replies.rating,
       createdAt: replies.createdAt,
       authorId: replies.authorId,
       postId: posts.id,
@@ -71,6 +72,7 @@ export async function getInbox(): Promise<Interaction[]> {
       liked: c.liked,
       sentiment: isSentiment(c.sentiment) ? c.sentiment : null,
       topic: isTopic(c.topic) ? c.topic : null,
+      rating: c.rating,
       post: { id: c.postId, body: c.postBody },
       answers,
       suggestions: list,
@@ -83,9 +85,9 @@ export async function getInbox(): Promise<Interaction[]> {
 export async function getAgentQueue() {
   const owner = await ownerId();
   // classifyOnly: already has suggestions (handled before labels existed, or labelling failed): labels only.
-  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean }>(
+  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean; rating: number | null }>(
     `select * from (
-       select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment,
+       select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment, r.rating,
               exists (select 1 from suggestions s where s.reply_id = r.id) as "classifyOnly"
          from replies r join posts p on p.id = r.post_id join users u on u.id = r.author_id
         where p.author_id = $1 and r.author_id <> $1 and r.parent_reply_id is null) q
@@ -93,8 +95,9 @@ export async function getAgentQueue() {
       order by q.created_at`,
     [owner.id],
   );
-  return rows.map(({ id, text, source, author, classifyOnly }) => ({
+  return rows.map(({ id, text, source, author, classifyOnly, rating }) => ({
     id, text, source, author, classifyOnly,
+    ...(rating !== null && { rating }),
     kind: sourceKind(source),
     business: owner.name,
   }));
@@ -107,7 +110,7 @@ export async function classify(replyId: number, sentiment: Sentiment, topic: Top
 }
 
 /** An incoming comment or message from a source, as a platform sync would deliver it. */
-export async function addIncoming(input: { source: SourceId; author: string; text: string }) {
+export async function addIncoming(input: { source: SourceId; author: string; text: string; rating?: number | null }) {
   const owner = await ownerId();
   let [post] = await db
     .select({ id: posts.id })
@@ -123,7 +126,7 @@ export async function addIncoming(input: { source: SourceId; author: string; tex
   const handle = input.author.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "anonymous";
   await db.insert(users).values({ handle, name: input.author, accent: "indigo" }).onConflictDoNothing();
   const [author] = await db.select({ id: users.id }).from(users).where(eq(users.handle, handle));
-  const [row] = await db.insert(replies).values({ postId: post.id, authorId: author.id, body: input.text }).returning({ id: replies.id });
+  const [row] = await db.insert(replies).values({ postId: post.id, authorId: author.id, body: input.text, rating: input.rating ?? null }).returning({ id: replies.id });
   return row;
 }
 

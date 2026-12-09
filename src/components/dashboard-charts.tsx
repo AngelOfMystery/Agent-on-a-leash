@@ -76,9 +76,14 @@ function Satisfaction({ inbox }: { inbox: Interaction[] }) {
         {publicSources.map((s) => {
           const list = feedback.filter((i) => i.source === s.id);
           const r = list.filter((i) => i.sentiment);
+          const stars = list.flatMap((i) => (i.rating === null ? [] : [i.rating]));
+          const avg = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1) : null;
           return (
             <li key={s.id} className="grid grid-cols-[7.5rem_1fr_3rem] items-center gap-3 text-[12px]">
-              <span className="truncate text-ink-soft">{s.label}</span>
+              <span className="truncate text-ink-soft">
+                {s.label}
+                {avg && <span className="ml-1 text-honey" title={`Average of ${stars.length} star ratings`}>★{avg}</span>}
+              </span>
               {r.length ? <ToneBar items={list} name={s.label} /> : <span className="text-muted">No ratings yet</span>}
               <span className="text-right font-semibold" title={`${r.length} rated`}>{r.length ? `${pct(r.filter((i) => i.sentiment === "positive").length, r.length)}%` : "—"}</span>
             </li>
