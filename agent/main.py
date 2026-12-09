@@ -1,8 +1,7 @@
-"""Inbox comments (every source) -> rules screen -> agent proposes -> rules decide -> suggestion in the inbox.
+"""Inbox comments (every source) -> agent proposes -> rules decide -> suggestion in the inbox.
 
 allow  -> the desk runs it immediately (e.g. liking a comment)
 ask    -> shown under the comment with Confirm / Edit / Dismiss for the business owner
-block  -> shown struck-through with the rule that stopped it
 Every decision is also appended to agent/audit.jsonl.
 
 Polls every 15s; pass --once for a single pass.
@@ -32,12 +31,6 @@ def run_once() -> None:
         if item["id"] in SKIP:
             continue
         print(f"\n📥 [{item['source']} {item['kind']}] {item['author']}: {item['text'][:120]}")
-        if rule := rules.screen(item):  # triage: scams never reach the LLM
-            action = {"type": "reply", "text": "", "reason": "Comment looks like a scam or phishing link. Not engaging."}
-            print(f"   BLOCK ({rule}) before the agent saw it")
-            api.suggest(item["id"], action, rules.BLOCK, rule)
-            log(item=item["id"], action=action, decision=rules.BLOCK, rule=rule, reason="screened before LLM")
-            continue
         actions = [a for a in agent.propose(item, item["business"]) if a["type"] in ("like", "reply")]
         if not actions:
             print("   💤 agent proposed nothing")

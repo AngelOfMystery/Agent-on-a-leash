@@ -16,7 +16,6 @@ async function ownerId() {
 function stateOf(answered: boolean, list: Suggestion[]): InteractionState {
   if (list.some((s) => s.status === "pending")) return "needs-you";
   if (!list.length) return answered ? "handled" : "new";
-  if (list.some((s) => s.status === "blocked") && !answered) return "blocked";
   return "handled";
 }
 

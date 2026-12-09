@@ -26,7 +26,7 @@ export async function createSuggestion(input: {
   decision: string;
   rule: string;
 }) {
-  const status = input.decision === "allow" ? "done" : input.decision === "block" ? "blocked" : "pending";
+  const status = input.decision === "allow" ? "done" : "pending";
   const [row] = await db.insert(suggestions).values({ ...input, status }).onConflictDoNothing().returning();
   if (row && input.decision === "allow") await execute(row);
   return row ?? null;

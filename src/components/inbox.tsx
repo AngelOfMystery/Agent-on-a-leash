@@ -12,7 +12,6 @@ import type { Interaction, InteractionState, Suggestion } from "@/lib/types";
 const STATE: Record<InteractionState, { label: string; className: string }> = {
   "needs-you": { label: "Needs you", className: "bg-amber-100 text-amber-800" },
   new: { label: "Agent reading", className: "bg-paper text-muted" },
-  blocked: { label: "Blocked", className: "bg-red-100 text-red-800" },
   handled: { label: "Handled", className: "bg-emerald-100 text-emerald-800" },
 };
 
@@ -130,35 +129,32 @@ function SuggestionCard({ suggestion, disabled, onDecide }: { suggestion: Sugges
     );
   }
 
-  const blocked = suggestion.status === "blocked";
   return (
-    <div className={`mt-2 rounded-xl border p-2.5 text-[12.5px] ${blocked ? "border-red-200 bg-red-50" : "border-moss/30 bg-moss/5"}`}>
+    <div className="mt-2 rounded-xl border border-moss/30 bg-moss/5 p-2.5 text-[12.5px]">
       <p className="text-[11px] font-semibold uppercase tracking-wide">
-        <span className={blocked ? "text-red-700" : "text-moss"}>{blocked ? "⛔ Blocked by rule" : `🤖 Agent suggests · ${what}`}</span>
+        <span className="text-moss">🤖 Agent suggests · {what}</span>
         <span className="font-normal normal-case tracking-normal text-muted"> — {rule}</span>
       </p>
       {suggestion.action === "reply" &&
         (editing ? (
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} rows={3} className="mt-1.5 w-full rounded-lg border border-line bg-card p-2 text-[13px] focus:border-moss/40 focus:outline-none" />
         ) : (
-          suggestion.body && <p className={`mt-1 text-[13px] leading-relaxed ${blocked ? "text-muted line-through" : "text-ink"}`}>{suggestion.body}</p>
+          suggestion.body && <p className="mt-1 text-[13px] leading-relaxed text-ink">{suggestion.body}</p>
         ))}
       {suggestion.reason && <p className="mt-1 text-[11.5px] italic text-muted">Why: {suggestion.reason}</p>}
-      {!blocked && (
-        <div className="mt-2 flex gap-1.5">
-          <button type="button" disabled={disabled} onClick={() => void onDecide(true, editing ? draft : undefined)} className="h-7 rounded-full bg-moss px-3 text-[12px] font-semibold text-shell disabled:opacity-50">
-            ✓ Confirm
+      <div className="mt-2 flex gap-1.5">
+        <button type="button" disabled={disabled} onClick={() => void onDecide(true, editing ? draft : undefined)} className="h-7 rounded-full bg-moss px-3 text-[12px] font-semibold text-shell disabled:opacity-50">
+          ✓ Confirm
+        </button>
+        {suggestion.action === "reply" && (
+          <button type="button" disabled={disabled} onClick={() => setEditing((v) => !v)} className="h-7 rounded-full border border-line px-3 text-[12px] hover:bg-card disabled:opacity-50">
+            {editing ? "Cancel edit" : "Edit"}
           </button>
-          {suggestion.action === "reply" && (
-            <button type="button" disabled={disabled} onClick={() => setEditing((v) => !v)} className="h-7 rounded-full border border-line px-3 text-[12px] hover:bg-card disabled:opacity-50">
-              {editing ? "Cancel edit" : "Edit"}
-            </button>
-          )}
-          <button type="button" disabled={disabled} onClick={() => void onDecide(false)} className="h-7 rounded-full px-3 text-[12px] text-muted hover:bg-card hover:text-ink disabled:opacity-50">
-            Dismiss
-          </button>
-        </div>
-      )}
+        )}
+        <button type="button" disabled={disabled} onClick={() => void onDecide(false)} className="h-7 rounded-full px-3 text-[12px] text-muted hover:bg-card hover:text-ink disabled:opacity-50">
+          Dismiss
+        </button>
+      </div>
     </div>
   );
 }

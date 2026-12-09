@@ -1,8 +1,7 @@
 /** Display copy for the rules in agent/rules.py. Keep in step with that file. */
 export const RULES = [
-  { id: "suspicious_source", decision: "block", label: "comment looks like a scam or phishing link", detail: "Scam signals or links in the comment: blocked before the agent even sees it." },
-  { id: "no_links", decision: "block", label: "proposed text contains a link", detail: "Never publish a reply that contains a URL." },
-  { id: "no_promises", decision: "block", label: "promises a refund, discount or freebie", detail: "No refunds, discounts, free services, compensation or guarantees in public." },
+  { id: "no_links", decision: "ask", label: "draft contains a link: check it", detail: "A draft with a URL is flagged so you look twice before posting." },
+  { id: "no_promises", decision: "ask", label: "draft promises a refund, discount or freebie: check it", detail: "Refunds, discounts, free services, compensation or guarantees are flagged for a second look." },
   { id: "urgent_escalation", decision: "ask", label: "high risk: you decide", detail: "Hygiene, safety, privacy, harm or legal risk always goes to you." },
   { id: "risky_like", decision: "ask", label: "a like could read as endorsement", detail: "Liking a medical claim, complaint or unclear comment needs your OK." },
   { id: "safe_like", decision: "allow", label: "likes on clearly positive comments are safe", detail: "The agent likes low-risk positive comments on its own." },

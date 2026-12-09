@@ -41,8 +41,8 @@ export const suggestions = pgTable("suggestions", {
   action: text("action").notNull(), // like | reply
   body: text("body").notNull().default(""),
   reason: text("reason").notNull().default(""),
-  decision: text("decision").notNull(), // allow | ask | block
+  decision: text("decision").notNull(), // allow | ask
   rule: text("rule").notNull().default(""),
-  status: text("status").notNull().default("pending"), // pending | done | dismissed | blocked
+  status: text("status").notNull().default("pending"), // pending | done | dismissed
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("suggestions_reply_action_unique").on(table.replyId, table.action)]);

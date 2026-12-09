@@ -1,27 +1,23 @@
-"""Rule layer: plain code, no LLM. First matching rule wins; default is ASK."""
+"""Rule layer: plain code, no LLM. First matching rule wins; default is ASK.
+
+Nothing is blocked here: the platforms already filter spam, scams and phishing before a comment
+reaches us. Risky drafts go to the owner with a warning instead.
+"""
 import re
 
-ALLOW, ASK, BLOCK = "allow", "ask", "block"
+ALLOW, ASK = "allow", "ask"
 
 LINK = re.compile(r"https?://|www\.|\b[\w-]+\.(com|net|io|fi|example)\b", re.I)
-SCAM = re.compile(r"password|log ?in|verify|verification|crypto|bank details|wire transfer", re.I)
 PROMISE = re.compile(r"refund|discount|(?<!feel )\bfree\b|compensat|guarantee|voucher|we will (give|send|pay)", re.I)
-
-
-def screen(item: dict) -> str | None:
-    """Runs before the LLM sees the comment. Returns a rule name if it must not be engaged with."""
-    if SCAM.search(item["text"]) or LINK.search(item["text"]):
-        return "suspicious_source"
-    return None
 
 
 def check(action: dict, item: dict) -> tuple[str, str, str]:
     """Return (decision, rule_name, reason) for one proposed action."""
     text = action.get("text", "") or ""
     if LINK.search(text):
-        return BLOCK, "no_links", "proposed text contains a link"
+        return ASK, "no_links", "proposed text contains a link; check it before posting"
     if PROMISE.search(text):
-        return BLOCK, "no_promises", "proposed text makes a commercial promise"
+        return ASK, "no_promises", "proposed text makes a commercial promise; check it before posting"
     if action.get("risk") == "high":
         return ASK, "urgent_escalation", "guidelines level 3: hygiene, safety, privacy, harm or legal risk; owner must decide"
     if action["type"] == "like" and action.get("risk") != "low":

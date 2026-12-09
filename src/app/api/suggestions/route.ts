@@ -11,8 +11,8 @@ export async function POST(request: Request) {
   const action = p?.action;
   const decision = p?.decision;
   if (!Number.isInteger(replyId) || (action !== "like" && action !== "reply")
-      || !["allow", "ask", "block"].includes(String(decision))) {
-    return Response.json({ error: "Need replyId, action like|reply, decision allow|ask|block" }, { status: 400 });
+      || (decision !== "allow" && decision !== "ask")) {
+    return Response.json({ error: "Need replyId, action like|reply, decision allow|ask" }, { status: 400 });
   }
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   const row = await createSuggestion({

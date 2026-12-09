@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic";
 const PILL: Record<string, string> = {
   allow: "bg-emerald-100 text-emerald-800",
   ask: "bg-amber-100 text-amber-800",
-  block: "bg-red-100 text-red-800",
 };
 
 function Stat({ label, value, note }: { label: string; value: number | string; note: string }) {
@@ -63,11 +62,10 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="Needs you" value={count("needs-you")} note="Suggestions waiting for approval" />
         <Stat label="Agent reading" value={count("new")} note="Arrived, not processed yet" />
         <Stat label="Done automatically" value={auto} note="Safe likes sent by the agent" />
-        <Stat label="Blocked" value={activity.filter((s) => s.decision === "block").length} note="Stopped by a safety rule" />
       </div>
 
       <div className="mt-4 space-y-4">
@@ -113,7 +111,7 @@ export default async function DashboardPage() {
         </Card>
 
         <Card kicker="Code, not the model · agent/rules.py" title="Safety rules">
-          <p className="mt-1 text-xs text-muted">The model only proposes. These rules decide, first match wins; the model cannot override a block.</p>
+          <p className="mt-1 text-xs text-muted">The model only proposes. These rules decide, first match wins; the model cannot override them. Spam and scams are already filtered by the platforms.</p>
           <ul className="mt-3 space-y-1.5">
             {RULES.map((r) => (
               <li key={r.id} className="flex items-start gap-3 rounded-xl bg-paper p-2.5">

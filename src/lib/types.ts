@@ -4,16 +4,16 @@ export type Suggestion = {
   action: "like" | "reply";
   body: string;
   reason: string;
-  decision: "allow" | "ask" | "block";
+  decision: "allow" | "ask";
   rule: string;
-  status: "pending" | "done" | "dismissed" | "blocked";
+  status: "pending" | "done" | "dismissed";
   createdAt: string;
 };
 
 export type Person = { name: string; handle: string; accent: string; avatarUrl: string | null };
 
-/** needs-you: a suggestion waits for the owner · new: the agent has not looked yet · blocked: a rule stopped it · handled: nothing left to do */
-export type InteractionState = "needs-you" | "new" | "blocked" | "handled";
+/** needs-you: a suggestion waits for the owner · new: the agent has not looked yet · handled: nothing left to do */
+export type InteractionState = "needs-you" | "new" | "handled";
 
 /** One comment or review on the business's content, with everything the owner needs to act on it. */
 export type Interaction = {
