@@ -1,3 +1,4 @@
+import { REPLY_MAX } from "@/lib/types";
 import { createSuggestion } from "@/lib/suggestions";
 import { agentAuthorized } from "@/lib/session";
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     replyId,
     action,
     decision: String(decision),
-    body: str(p?.body, 280),
+    body: str(p?.body, REPLY_MAX),
     reason: str(p?.reason, 300),
     rule: str(p?.rule, 60),
     booking: action === "book" && b ? { service: str(b.service, 100), start: str(b.start, 16), customer: str(b.customer, 60) } : undefined,

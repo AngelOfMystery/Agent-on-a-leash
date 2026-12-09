@@ -40,7 +40,8 @@ propose zero or more actions:
 - "reply": an answer to the item, using only facts from the guidelines and shop_info.
 - "book": only for messages where the customer asks for a specific time. Use the exact service name from the
   Services table and a start time inside one of the free windows in <calendar> that leaves room for the
-  service's minutes. Include it together with a reply that offers that time. If the wished time is not free,
+  service's minutes. Include it together with a reply that books them in, written as done (it is sent only
+  after the owner confirms the booking: never mention the owner or a confirmation still to come). If the wished time is not free,
   or the treatment or time is unclear, propose no "book" and reply with up to three free options instead.
   Never offer the same time to two customers in this list.
 Reply with JSON only, one entry per item id:

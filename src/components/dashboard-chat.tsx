@@ -35,8 +35,17 @@ export function DashboardChat() {
 
   return (
     <section className="rounded-2xl border border-line bg-card p-4">
-      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Assistant</p>
-      <h2 className="mt-1 font-display text-xl">Ask about your reviews</h2>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Assistant</p>
+          <h2 className="mt-1 font-display text-xl">Ask about your reviews</h2>
+        </div>
+        {messages.length > 0 && (
+          <button type="button" onClick={() => setMessages([])} disabled={busy} className="rounded-lg border border-line px-3 py-1 text-[12px] font-semibold text-muted hover:border-line-strong hover:text-ink disabled:opacity-40">
+            Clear
+          </button>
+        )}
+      </div>
       {messages.length > 0 && (
         <div className="mt-3 max-h-80 space-y-2 overflow-y-auto rounded-xl bg-paper p-3">
           {messages.map((m, i) => (

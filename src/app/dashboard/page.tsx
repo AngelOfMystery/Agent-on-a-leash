@@ -6,7 +6,7 @@ import { Shell } from "@/components/shell";
 import { formatExact, formatRelative } from "@/lib/format";
 import { upcomingBookings } from "@/lib/bookings";
 import { getInbox } from "@/lib/inbox";
-import { RULES, RULE_LABEL } from "@/lib/rules";
+import { DECISION_LABEL, RULES, RULE_LABEL } from "@/lib/rules";
 import { getOwner } from "@/lib/session";
 import { fromLocal, toLocal } from "@/lib/shop";
 import { SOURCES, sourceLabel } from "@/lib/sources";
@@ -150,6 +150,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       <div className="mt-4 space-y-4">
         <PeriodPicker range={range} />
         <DashboardCharts
+          period={range.period.id === "custom" ? `${range.from} – ${range.to}` : range.period.label}
           inbox={inbox.filter((i) => {
             const t = new Date(i.createdAt);
             return t >= range.start && (!range.end || t < range.end);
@@ -197,13 +198,13 @@ export default async function DashboardPage({ searchParams }: Props) {
           </ul>
         </Fold>
 
-        <Fold kicker="Code, not the model · agent/rules.py" title="Safety rules" summary={`${RULES.length} rules`}>
-          <p className="mt-1 text-xs text-muted">The model only proposes. These rules decide, first match wins; the model cannot override them. Spam and scams are already filtered by the platforms.</p>
+        <Fold kicker="Fixed rules the assistant cannot change" title="Safety rules" summary={`${RULES.length} rules`}>
+          <p className="mt-1 text-xs text-muted">The assistant only makes suggestions. These rules decide what it may do on its own and what waits for you. They are checked from top to bottom, and the first one that fits decides.</p>
           <ul className="mt-3 space-y-1.5">
             {RULES.map((r) => (
               <li key={r.id} className="flex items-start gap-3 rounded-xl bg-paper p-2.5">
-                <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${PILL[r.decision]}`}>{r.decision}</span>
-                <p className="text-[12.5px]"><span className="font-semibold">{r.id}</span> <span className="text-muted">— {r.detail}</span></p>
+                <span className={`mt-0.5 w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[10px] font-bold uppercase ${PILL[r.decision]}`}>{DECISION_LABEL[r.decision]}</span>
+                <p className="text-[12.5px]"><span className="font-semibold">{r.title}</span> <span className="text-muted">— {r.detail}</span></p>
               </li>
             ))}
           </ul>

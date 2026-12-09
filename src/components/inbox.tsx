@@ -7,7 +7,7 @@ import { useToast } from "@/components/toast";
 import { formatExact, formatRelative } from "@/lib/format";
 import { RULE_LABEL } from "@/lib/rules";
 import { sourceLabel } from "@/lib/sources";
-import type { Interaction, InteractionState, Suggestion } from "@/lib/types";
+import { REPLY_MAX, type Interaction, type InteractionState, type Suggestion } from "@/lib/types";
 
 const STATE: Record<InteractionState, { label: string; className: string }> = {
   "needs-you": { label: "Needs you", className: "bg-amber-100 text-amber-800" },
@@ -110,7 +110,7 @@ function InteractionCard({ item, showSource }: { item: Interaction; showSource: 
           </div>
           {replying && (
             <form onSubmit={sendReply} className="mt-2 flex items-end gap-2">
-              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} rows={2} autoFocus placeholder={item.kind === "message" ? "Write a message as the business…" : "Write a reply as the business…"} className="min-w-0 flex-1 rounded-xl border border-line bg-shell px-3 py-2 text-[13px] outline-none focus:border-moss/40" />
+              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={REPLY_MAX} rows={2} autoFocus placeholder={item.kind === "message" ? "Write a message as the business…" : "Write a reply as the business…"} className="min-w-0 flex-1 rounded-xl border border-line bg-shell px-3 py-2 text-[13px] outline-none focus:border-moss/40" />
               <button type="submit" disabled={busy || !draft.trim()} className="h-8 rounded-full bg-moss px-3.5 text-[12px] font-semibold text-shell disabled:opacity-50">
                 Send
               </button>
@@ -146,7 +146,7 @@ function SuggestionCard({ suggestion, disabled, onDecide }: { suggestion: Sugges
       {suggestion.action === "book" && <p className="mt-1 text-[13px] font-semibold text-ink">📅 {suggestion.body}</p>}
       {suggestion.action === "reply" &&
         (editing ? (
-          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} rows={3} className="mt-1.5 w-full rounded-lg border border-line bg-card p-2 text-[13px] focus:border-moss/40 focus:outline-none" />
+          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={REPLY_MAX} rows={3} className="mt-1.5 w-full rounded-lg border border-line bg-card p-2 text-[13px] focus:border-moss/40 focus:outline-none" />
         ) : (
           suggestion.body && <p className="mt-1 text-[13px] leading-relaxed text-ink">{suggestion.body}</p>
         ))}

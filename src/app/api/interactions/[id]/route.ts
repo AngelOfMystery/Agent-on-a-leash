@@ -1,3 +1,4 @@
+import { REPLY_MAX } from "@/lib/types";
 import { ownerAct } from "@/lib/inbox";
 import { getOwner, ownerOnly } from "@/lib/session";
 
@@ -15,8 +16,8 @@ export async function POST(request: Request, { params }: Context) {
   if (!Number.isInteger(id) || (action !== "like" && action !== "unlike" && action !== "reply")) {
     return Response.json({ error: "Need { action: like|unlike|reply }" }, { status: 400 });
   }
-  if (action === "reply" && (!body || body.length > 280)) {
-    return Response.json({ error: "A reply needs 1–280 characters." }, { status: 400 });
+  if (action === "reply" && (!body || body.length > REPLY_MAX)) {
+    return Response.json({ error: `A reply needs 1–${REPLY_MAX} characters.` }, { status: 400 });
   }
   return (await ownerAct(id, action, body))
     ? Response.json({ ok: true })

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { posts, replies, suggestions } from "@/db/schema";
+import { REPLY_MAX } from "@/lib/types";
 import { bookingForReply, describeBooking, requestBooking, setBookingStatus } from "@/lib/bookings";
 
 /** Likes or answers a comment as the business (the post's author). */
@@ -61,10 +62,22 @@ export async function decideSuggestion(id: number, ownerId: number, confirm: boo
     const booking = await bookingForReply(row.s.replyId);
     if (!booking) return { error: "The booking request is gone", status: 404 };
     const result = await setBookingStatus(booking.id, confirm ? "confirmed" : "declined");
-    return "error" in result ? result : { ok: true, status: 200 };
+    if ("error" in result) return result;
+    // The drafted reply tells the customer they are booked: it must not go out for a declined booking.
+    if (!confirm) {
+      await db.update(suggestions).set({ status: "dismissed" })
+        .where(and(eq(suggestions.replyId, row.s.replyId), eq(suggestions.action, "reply"), eq(suggestions.status, "pending")));
+    }
+    return { ok: true, status: 200 };
   }
 
-  const body = (editedBody ?? row.s.body).trim().slice(0, 280);
+  if (confirm && row.s.action === "reply") {
+    const [openBooking] = await db.select({ id: suggestions.id }).from(suggestions)
+      .where(and(eq(suggestions.replyId, row.s.replyId), eq(suggestions.action, "book"), eq(suggestions.status, "pending")));
+    if (openBooking) return { error: "Confirm or decline the booking first: this reply tells the customer they are booked.", status: 409 };
+  }
+
+  const body = (editedBody ?? row.s.body).trim().slice(0, REPLY_MAX);
   const claimed = await db
     .update(suggestions)
     .set({ status: confirm ? "done" : "dismissed", body })

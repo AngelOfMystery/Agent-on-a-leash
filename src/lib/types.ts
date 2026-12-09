@@ -1,5 +1,8 @@
 import type { Sentiment, Topic } from "@/lib/feedback";
 
+/** Longest reply the desk stores or sends (agent drafts and the owner's own). The guidelines ask for much shorter. */
+export const REPLY_MAX = 1000;
+
 export type Suggestion = {
   id: number;
   replyId: number;

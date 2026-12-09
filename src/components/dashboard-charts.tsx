@@ -96,14 +96,14 @@ function Satisfaction({ inbox }: { inbox: Interaction[] }) {
 }
 
 /** Which platforms customers use to reach the business. */
-function Platforms({ inbox }: { inbox: Interaction[] }) {
+function Platforms({ inbox, period }: { inbox: Interaction[]; period: string }) {
   const rows = SOURCES.map((s) => ({ ...s, n: inbox.filter((i) => i.source === s.id).length })).sort((a, b) => b.n - a.n);
   const max = Math.max(1, ...rows.map((r) => r.n));
   const KIND = { review: "reviews", comment: "comments", message: "messages" } as const;
 
   return (
-    <Frame kicker="All time" title="Where customers reach you">
-      <p className="mt-1 text-xs text-muted">{inbox.length} reviews, comments and messages in total</p>
+    <Frame kicker={period} title="Where customers reach you">
+      <p className="mt-1 text-xs text-muted">{inbox.length} reviews, comments and messages in this period</p>
       <ul className="mt-3 space-y-2.5">
         {rows.map((r) => (
           <li key={r.id} title={`${r.label}: ${r.n} ${KIND[r.kind]} (${pct(r.n, inbox.length)}%)`}>
@@ -145,12 +145,12 @@ function Topics({ inbox }: { inbox: Interaction[] }) {
   );
 }
 
-export function DashboardCharts({ inbox: everything }: { inbox: Interaction[] }) {
+export function DashboardCharts({ inbox: everything, period }: { inbox: Interaction[]; period: string }) {
   const inbox = everything.filter((i) => i.topic !== "spam"); // spam is not customer feedback
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Satisfaction inbox={inbox} />
-      <Platforms inbox={inbox} />
+      <Platforms inbox={inbox} period={period} />
       <Topics inbox={inbox} />
     </div>
   );

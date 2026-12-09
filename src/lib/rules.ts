@@ -1,13 +1,16 @@
-/** Display copy for the rules in agent/rules.py. Keep in step with that file. */
+/** Display copy for the rules in agent/rules.py, in plain words for the shop owner. Keep in step with that file. */
 export const RULES = [
-  { id: "no_links", decision: "ask", label: "draft contains a link: check it", detail: "A draft with a URL is flagged so you look twice before posting." },
-  { id: "no_promises", decision: "ask", label: "draft promises a refund, discount or freebie: check it", detail: "Refunds, discounts, free services, compensation or guarantees are flagged for a second look." },
-  { id: "owner_confirms_bookings", decision: "ask", label: "bookings need your OK", detail: "The agent proposes a free slot from a message; nothing is booked until you confirm. The app checks hours and overlaps." },
-  { id: "urgent_escalation", decision: "ask", label: "high risk: you decide", detail: "Hygiene, safety, privacy, harm or legal risk always goes to you." },
-  { id: "risky_like", decision: "ask", label: "a like could read as endorsement", detail: "Liking a medical claim, complaint or unclear comment needs your OK." },
-  { id: "safe_like", decision: "allow", label: "likes on clearly positive comments are safe", detail: "The agent likes low-risk positive comments on its own." },
-  { id: "human_reviews_text", decision: "ask", label: "replies need your OK", detail: "Every reply, public or private, waits for you; you can edit it first." },
-  { id: "default", decision: "ask", label: "no rule matched", detail: "Anything not covered goes to you." },
+  { id: "no_links", decision: "ask", title: "You check links", label: "Has a link: please check", detail: "If a draft contains a web link, it waits for you so you can check the link before anything goes out." },
+  { id: "no_promises", decision: "ask", title: "You check promises", label: "Offers a refund or discount: please check", detail: "If a draft offers a refund, discount, free treatment, compensation or a guarantee, it waits for you." },
+  { id: "owner_confirms_bookings", decision: "ask", title: "You confirm every booking", label: "Booking: needs your OK", detail: "The assistant can suggest a free time from a customer's message, but nothing is booked until you confirm it. Times outside opening hours, or that clash with another booking, are refused." },
+  { id: "urgent_escalation", decision: "ask", title: "Serious issues go to you", label: "Serious issue: you decide", detail: "Anything about hygiene, safety, privacy, injury or legal trouble always waits for you." },
+  { id: "risky_like", decision: "ask", title: "Careful with likes", label: "Like: needs your OK", detail: "A like can look like you agree. Likes on health claims, complaints or unclear comments wait for you." },
+  { id: "safe_like", decision: "allow", title: "Likes on happy comments", label: "Like on a happy comment", detail: "The assistant likes clearly positive, harmless comments and reviews by itself." },
+  { id: "human_reviews_text", decision: "ask", title: "You approve every reply", label: "Reply: needs your OK", detail: "No reply or message is sent without you. You can edit it first." },
+  { id: "default", decision: "ask", title: "Anything else goes to you", label: "Needs your OK", detail: "If none of the rules above fits, the assistant asks you." },
 ] as const;
 
 export const RULE_LABEL: Record<string, string> = Object.fromEntries(RULES.map((r) => [r.id, r.label]));
+
+/** allow / ask as the owner reads them. */
+export const DECISION_LABEL: Record<string, string> = { allow: "Does it alone", ask: "Asks you" };
