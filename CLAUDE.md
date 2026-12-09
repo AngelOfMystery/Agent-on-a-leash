@@ -92,4 +92,7 @@ Demo data is seeded on first request when `users` is empty; to reset, drop and r
 
 Checks: `npm run typecheck`, `npm run lint`.
 
-There is no hosted deployment right now. The Verda server is shut down and the Vercel deployment is retired, so test locally.
+Hosted on the Verda server (ssh alias `verda`, app in `/opt/murmur`, secrets in its own `.env.local`). Every commit
+deploys itself: `.git/hooks/post-commit` runs `scripts/deploy.sh` (local, not in git) in the background, which copies
+HEAD, installs, pushes the schema, builds and restarts the site and the agent. Check `.git/deploy.log`; uncommitted
+changes are not deployed. The Vercel deployment is retired.
