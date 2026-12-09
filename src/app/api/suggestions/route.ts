@@ -1,13 +1,11 @@
 import { createSuggestion } from "@/lib/suggestions";
+import { agentAuthorized } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** Called by the agent pipeline (agent/main.py). Set AGENT_TOKEN to require a bearer token. */
+/** Called by the agent pipeline (agent/main.py). */
 export async function POST(request: Request) {
-  const token = process.env.AGENT_TOKEN;
-  if (token && request.headers.get("authorization") !== `Bearer ${token}`) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!agentAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const p = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const replyId = Number(p?.replyId);
   const action = p?.action;

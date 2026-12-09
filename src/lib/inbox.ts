@@ -1,0 +1,130 @@
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { db, pool } from "@/db";
+import { posts, replies, suggestions, users } from "@/db/schema";
+import { ensureSeed } from "@/db/seed";
+import { OWNER_HANDLE } from "@/lib/owner";
+import { SOURCES, type SourceId } from "@/lib/sources";
+import type { Interaction, InteractionState, Suggestion } from "@/lib/types";
+
+async function ownerId() {
+  await ensureSeed();
+  const [owner] = await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.handle, OWNER_HANDLE));
+  if (!owner) throw new Error("Owner account missing");
+  return owner;
+}
+
+function stateOf(answered: boolean, list: Suggestion[]): InteractionState {
+  if (list.some((s) => s.status === "pending")) return "needs-you";
+  if (!list.length) return answered ? "handled" : "new";
+  if (list.some((s) => s.status === "blocked") && !answered) return "blocked";
+  return "handled";
+}
+
+/** Every comment/review on the owner's content, newest first, across all sources. */
+export async function getInbox(): Promise<Interaction[]> {
+  const owner = await ownerId();
+  const rows = await db
+    .select({
+      id: replies.id,
+      body: replies.body,
+      parentReplyId: replies.parentReplyId,
+      liked: replies.likedByAuthor,
+      createdAt: replies.createdAt,
+      authorId: replies.authorId,
+      postId: posts.id,
+      postBody: posts.body,
+      source: posts.source,
+      name: users.name,
+      handle: users.handle,
+      accent: users.accent,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(replies)
+    .innerJoin(posts, eq(replies.postId, posts.id))
+    .innerJoin(users, eq(replies.authorId, users.id))
+    .where(eq(posts.authorId, owner.id))
+    .orderBy(desc(replies.createdAt));
+
+  const comments = rows.filter((r) => r.parentReplyId === null && r.authorId !== owner.id);
+  const ids = comments.map((c) => c.id);
+  const sugs = ids.length ? await db.select().from(suggestions).where(inArray(suggestions.replyId, ids)) : [];
+
+  return comments.map((c) => {
+    const list = sugs
+      .filter((s) => s.replyId === c.id)
+      .map((s) => ({ ...s, createdAt: s.createdAt.toISOString() }) as Suggestion);
+    const answers = rows
+      .filter((r) => r.parentReplyId === c.id)
+      .reverse()
+      .map((r) => ({ id: r.id, body: r.body, createdAt: r.createdAt.toISOString() }));
+    return {
+      id: c.id,
+      source: c.source,
+      author: { name: c.name, handle: c.handle, accent: c.accent, avatarUrl: c.avatarUrl },
+      body: c.body,
+      createdAt: c.createdAt.toISOString(),
+      liked: c.liked,
+      post: { id: c.postId, body: c.postBody },
+      answers,
+      suggestions: list,
+      state: stateOf(answers.length > 0, list),
+    };
+  });
+}
+
+/** Comments the agent has not proposed anything for yet. */
+export async function getAgentQueue() {
+  const owner = await ownerId();
+  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string }>(
+    `select r.id, r.body as text, p.source, u.name as author
+       from replies r join posts p on p.id = r.post_id join users u on u.id = r.author_id
+      where p.author_id = $1 and r.author_id <> $1 and r.parent_reply_id is null
+        and not exists (select 1 from suggestions s where s.reply_id = r.id)
+      order by r.created_at`,
+    [owner.id],
+  );
+  return rows.map((r) => ({
+    ...r,
+    kind: SOURCES.find((s) => s.id === r.source)?.kind ?? "comment",
+    business: owner.name,
+  }));
+}
+
+/** An incoming comment from a source, as a platform sync would deliver it. */
+export async function addIncoming(input: { source: SourceId; author: string; text: string }) {
+  const owner = await ownerId();
+  const [post] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.authorId, owner.id), eq(posts.source, input.source)))
+    .orderBy(desc(posts.createdAt))
+    .limit(1);
+  if (!post) return null;
+  const handle = input.author.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "anonymous";
+  await db.insert(users).values({ handle, name: input.author, accent: "indigo" }).onConflictDoNothing();
+  const [author] = await db.select({ id: users.id }).from(users).where(eq(users.handle, handle));
+  const [row] = await db.insert(replies).values({ postId: post.id, authorId: author.id, body: input.text }).returning({ id: replies.id });
+  return row;
+}
+
+/** The owner acting by hand on one comment. */
+export async function ownerAct(replyId: number, action: "like" | "unlike" | "reply", body = "") {
+  const owner = await ownerId();
+  const [target] = await db
+    .select({ postId: replies.postId, authorId: posts.authorId, parent: replies.parentReplyId })
+    .from(replies)
+    .innerJoin(posts, eq(replies.postId, posts.id))
+    .where(eq(replies.id, replyId));
+  if (!target || target.authorId !== owner.id || target.parent !== null) return false;
+  if (action === "reply") {
+    await db.insert(replies).values({ postId: target.postId, authorId: owner.id, body, parentReplyId: replyId });
+  } else {
+    await db.update(replies).set({ likedByAuthor: action === "like" }).where(eq(replies.id, replyId));
+  }
+  // Acting by hand settles the agent's open suggestion for the same action.
+  await db
+    .update(suggestions)
+    .set({ status: action === "like" ? "done" : "dismissed" })
+    .where(and(eq(suggestions.replyId, replyId), eq(suggestions.action, action === "reply" ? "reply" : "like"), eq(suggestions.status, "pending")));
+  return true;
+}

@@ -1,111 +1,3 @@
-export type Accent =
-  | "moss"
-  | "clay"
-  | "ochre"
-  | "indigo"
-  | "plum"
-  | "teal"
-  | "olive"
-  | "rose";
-
-export type PublicUser = {
-  id: number;
-  handle: string;
-  name: string;
-  bio: string;
-  location: string | null;
-  website: string | null;
-  accent: string;
-  avatarUrl: string | null;
-  followerCount?: number;
-  followingCount?: number;
-  postCount?: number;
-  isFollowing?: boolean;
-};
-
-export type FeedPost = {
-  id: number;
-  body: string;
-  imageUrl: string | null;
-  imageAlt: string | null;
-  topic: string | null;
-  createdAt: string;
-  author: {
-    id: number;
-    handle: string;
-    name: string;
-    accent: string;
-    avatarUrl: string | null;
-  };
-  replyCount: number;
-  likeCount: number;
-  repostCount: number;
-  bookmarkCount: number;
-  liked: boolean;
-  reposted: boolean;
-  bookmarked: boolean;
-};
-
-export type FeedPage = {
-  items: FeedPost[];
-  nextCursor: number | null;
-};
-
-export type FeedPostPatch = Partial<
-  Pick<
-    FeedPost,
-    | "liked"
-    | "likeCount"
-    | "reposted"
-    | "repostCount"
-    | "bookmarked"
-    | "bookmarkCount"
-    | "replyCount"
-  >
->;
-
-export type Reply = {
-  id: number;
-  postId: number;
-  parentReplyId: number | null;
-  likedByAuthor: boolean;
-  body: string;
-  createdAt: string;
-  author: {
-    id: number;
-    handle: string;
-    name: string;
-    accent: string;
-    avatarUrl: string | null;
-  };
-};
-
-export type Trend = {
-  topic: string;
-  count: number;
-};
-
-export type FeedScope = "for-you" | "following" | "bookmarks";
-
-export const FEED_TABS: { id: FeedScope; label: string; blurb: string }[] = [
-  { id: "for-you", label: "For you", blurb: "Everyone you follow and everyone worth finding." },
-  { id: "following", label: "Following", blurb: "Just the people you chose." },
-  { id: "bookmarks", label: "Saved", blurb: "Posts you kept for later." },
-];
-
-export const TOPICS = [
-  "studio",
-  "fieldnotes",
-  "reading",
-  "city",
-  "food",
-  "work",
-  "type",
-  "design",
-] as const;
-
-export type Topic = (typeof TOPICS)[number];
-
 export type Suggestion = {
   id: number;
   replyId: number;
@@ -115,4 +7,24 @@ export type Suggestion = {
   decision: "allow" | "ask" | "block";
   rule: string;
   status: "pending" | "done" | "dismissed" | "blocked";
+  createdAt: string;
+};
+
+export type Person = { name: string; handle: string; accent: string; avatarUrl: string | null };
+
+/** needs-you: a suggestion waits for the owner · new: the agent has not looked yet · blocked: a rule stopped it · handled: nothing left to do */
+export type InteractionState = "needs-you" | "new" | "blocked" | "handled";
+
+/** One comment or review on the business's content, with everything the owner needs to act on it. */
+export type Interaction = {
+  id: number;
+  source: string;
+  author: Person;
+  body: string;
+  createdAt: string;
+  liked: boolean;
+  post: { id: number; body: string };
+  answers: { id: number; body: string; createdAt: string }[];
+  suggestions: Suggestion[];
+  state: InteractionState;
 };

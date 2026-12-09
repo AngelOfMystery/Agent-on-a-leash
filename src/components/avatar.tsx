@@ -1,7 +1,7 @@
-import type { PublicUser } from "@/lib/types";
+import type { Person } from "@/lib/types";
 import { accentRamp, initials } from "@/lib/format";
 
-type AvatarUser = Pick<PublicUser, "name" | "handle" | "accent" | "avatarUrl">;
+type AvatarUser = Person;
 
 type AvatarProps = {
   user: AvatarUser;

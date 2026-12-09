@@ -4,9 +4,7 @@ import { ToastProvider } from "@/components/toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Murmur — a quieter feed",
-  description:
-    "Murmur is a small, calm social feed: people sharing studio notes, city walks, good books, and what they made this week.",
+  title: "Review desk",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
