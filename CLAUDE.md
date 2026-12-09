@@ -22,14 +22,16 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
   (no Like on private messages).
 - `/bookings`: booking requests (from the agent, `status=requested`) to confirm or decline, upcoming
   confirmed bookings, and a form to add one by hand. Booking platforms are out of scope: this is our side only.
-- `/dashboard`: counts, per-source table, agent activity (the `suggestions` table is the audit log),
+- `/dashboard`: counts, business charts (satisfaction overall and per platform, platform popularity, topics by
+  sentiment), per-source table, agent activity (the `suggestions` table is the audit log),
   safety rules, and an advisory chat (`/api/agent/chat`: answers questions, never acts).
 - All pages refresh every 15 s. There is no manual "run agent" button by design: the agent loop is automatic.
 
 ## Architecture
 
 - `src/`: Next.js App Router + PostgreSQL via Drizzle.
-  - `src/db/schema.ts`: users, posts (`source`), replies (owner answers have `parentReplyId`), suggestions, bookings.
+  - `src/db/schema.ts`: users, posts (`source`), replies (owner answers have `parentReplyId`; customer items carry the
+    agent's `sentiment`/`topic`, see `src/lib/feedback.ts`, for the dashboard charts only), suggestions, bookings.
   - `src/lib/inbox.ts`: inbox queries, agent queue, incoming comments, the owner's manual actions.
   - `src/lib/suggestions.ts`: agent suggestions and the owner's decisions; `execute` performs like/reply.
     A `book` suggestion creates a `requested` booking; confirming/dismissing it confirms/declines the booking.
@@ -37,7 +39,8 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
     confirmed bookings hold a slot) and the free windows sent to the agent.
   - `src/lib/shop.ts`: reads `shop_info.md` (opening hours and services tables), Helsinki-time helpers.
   - `src/lib/rules.ts`: display copy for the rules. Keep it in step with `agent/rules.py`.
-  - Agent API (bearer `AGENT_TOKEN`): `GET /api/agent/inbox` (queue + free booking slots), `POST /api/suggestions`,
+  - Agent API (bearer `AGENT_TOKEN`): `GET /api/agent/inbox` (queue + free booking slots; `classifyOnly` items only
+    need labels), `POST /api/agent/classify` (sentiment + topic), `POST /api/suggestions`,
     `POST /api/interactions`. Owner API: `/api/interactions/[id]`, `/api/suggestions/[id]`, `/api/bookings[/id]`.
 - `agent/`: Python comment agent, polls every 15 s (`--once` for a single pass).
   - `api.py`: client for the app (reads the agent queue, writes suggestions).

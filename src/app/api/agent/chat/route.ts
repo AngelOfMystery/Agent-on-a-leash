@@ -34,6 +34,8 @@ export async function POST(request: Request) {
       author: i.author.name,
       posted_at: i.createdAt,
       text: i.body,
+      sentiment: i.sentiment,
+      topic: i.topic,
       state: i.state,
       our_answers: i.answers.map((a) => a.body),
       agent: i.suggestions.map((s) => ({ action: s.action, decision: s.decision, rule: s.rule, status: s.status, text: s.body })),

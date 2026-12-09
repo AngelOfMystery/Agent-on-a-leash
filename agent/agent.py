@@ -38,7 +38,7 @@ Classify it and propose zero or more actions:
   or the treatment or time is unclear, propose no "book" and reply with up to three free options instead.
 Reply with JSON only:
 {{"sentiment": "positive" | "neutral" | "mixed" | "negative",
-  "category": "<e.g. customer service, treatment experience, pricing, hygiene, privacy, general question>",
+  "topic": "treatment" | "hygiene" | "staff" | "price" | "booking" | "location" | "other",
   "risk": "low" | "medium" | "high",
   "reason": "<brief classification reason and any risk signals>",
   "actions": [{{"type": "like" | "reply" | "book", "text": "<reply text, empty for like and book>",
@@ -46,7 +46,8 @@ Reply with JSON only:
                 "customer": "<book only: the customer's name>", "reason": "<one short sentence>"}}]}}"""
 
 
-def propose(item: dict, business: str, calendar: dict) -> list[dict]:
+def propose(item: dict, business: str, calendar: dict) -> tuple[dict, list[dict]]:
+    """(classification {sentiment, topic}, proposed actions). Both empty when the model's answer is unreadable."""
     system = SYSTEM.format(business=business, guidelines=GUIDELINES, shop_info=SHOP_INFO.read_text(),
                            calendar=json.dumps(calendar, ensure_ascii=False))
     raw = chat([
@@ -55,12 +56,12 @@ def propose(item: dict, business: str, calendar: dict) -> list[dict]:
     ])
     match = re.search(r"\{.*\}", raw, re.DOTALL)  # tolerate ```json fences or stray prose
     if not match:
-        return []
+        return {}, []
     try:
         result = json.loads(match.group(0))
     except json.JSONDecodeError:
-        return []
+        return {}, []
     risk = result.get("risk") if result.get("risk") in ("low", "medium", "high") else "high"  # in doubt -> escalate
-    meta = {"risk": risk, "sentiment": result.get("sentiment"), "category": result.get("category")}
-    return [{**a, **meta, "target": item["id"], "reason": f"[{risk} risk] {a.get('reason', '')}"}
-            for a in result.get("actions", []) if isinstance(a, dict) and a.get("type")]
+    meta = {"risk": risk, "sentiment": result.get("sentiment"), "topic": result.get("topic")}
+    return meta, [{**a, **meta, "target": item["id"], "reason": f"[{risk} risk] {a.get('reason', '')}"}
+                  for a in result.get("actions", []) if isinstance(a, dict) and a.get("type")]

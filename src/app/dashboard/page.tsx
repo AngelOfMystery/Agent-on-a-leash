@@ -1,3 +1,4 @@
+import { DashboardCharts } from "@/components/dashboard-charts";
 import { DashboardChat } from "@/components/dashboard-chat";
 import { OwnerLogin } from "@/components/owner-login";
 import { Shell } from "@/components/shell";
@@ -32,6 +33,24 @@ function Card({ title, kicker, children }: { title: string; kicker: string; chil
       <h2 className="mt-1 font-display text-xl">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** A Card that starts folded; the summary line stays visible. */
+function Fold({ title, kicker, summary, children }: { title: string; kicker: string; summary: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-2xl border border-line bg-card p-4">
+      <summary className="flex cursor-pointer list-none items-end justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{kicker}</p>
+          <h2 className="mt-1 font-display text-xl">{title}</h2>
+        </div>
+        <span className="shrink-0 text-xs text-muted">
+          {summary} <span className="inline-block transition-transform group-open:rotate-90">›</span>
+        </span>
+      </summary>
+      {children}
+    </details>
   );
 }
 
@@ -71,6 +90,8 @@ export default async function DashboardPage() {
       </div>
 
       <div className="mt-4 space-y-4">
+        <DashboardCharts inbox={inbox} />
+
         <Card kicker="Sources" title="By platform">
           <table className="mt-3 w-full text-left text-[13px]">
             <thead className="text-[10.5px] uppercase tracking-wider text-muted">
@@ -93,7 +114,7 @@ export default async function DashboardPage() {
           </table>
         </Card>
 
-        <Card kicker="Audit trail" title="Agent activity">
+        <Fold kicker="Audit trail" title="Agent activity" summary={`${activity.length} decisions`}>
           {activity.length === 0 && <p className="mt-3 text-sm text-muted">No agent decisions yet. Is agent/main.py running?</p>}
           <ul className="mt-2">
             {activity.slice(0, 25).map((a) => (
@@ -110,9 +131,9 @@ export default async function DashboardPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </Fold>
 
-        <Card kicker="Code, not the model · agent/rules.py" title="Safety rules">
+        <Fold kicker="Code, not the model · agent/rules.py" title="Safety rules" summary={`${RULES.length} rules`}>
           <p className="mt-1 text-xs text-muted">The model only proposes. These rules decide, first match wins; the model cannot override them. Spam and scams are already filtered by the platforms.</p>
           <ul className="mt-3 space-y-1.5">
             {RULES.map((r) => (
@@ -122,7 +143,7 @@ export default async function DashboardPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </Fold>
 
         <DashboardChat />
       </div>

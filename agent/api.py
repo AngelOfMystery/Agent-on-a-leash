@@ -13,7 +13,7 @@ http = httpx.Client(base_url=BASE, timeout=20,
 def queue() -> dict:
     """Comments, reviews and private messages, from every source, that have no suggestion yet,
     and the shop's free booking slots:
-    {items: [{id, kind: review|comment|message, source, business, author, text}],
+    {items: [{id, kind: review|comment|message, source, business, author, text, classifyOnly}],
      calendar: {now, timezone, free: [{date, weekday, free: ["10:00–12:00", ...]}]}}"""
     response = http.get("/api/agent/inbox")
     response.raise_for_status()
@@ -35,3 +35,8 @@ def suggest(reply_id: int, action: dict, decision: str, rule: str) -> None:
         except ValueError:
             message = response.text
         raise httpx.HTTPStatusError(message, request=response.request, response=response)
+
+
+def classify(reply_id: int, sentiment: str | None, topic: str | None) -> None:
+    """Store the item's sentiment (positive|mixed|neutral|negative) and topic for the dashboard."""
+    http.post("/api/agent/classify", json={"replyId": reply_id, "sentiment": sentiment, "topic": topic}).raise_for_status()

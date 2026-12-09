@@ -33,6 +33,9 @@ export const replies = pgTable("replies", {
   // Set when the business answers a specific comment.
   parentReplyId: integer("parent_reply_id"),
   likedByAuthor: boolean("liked_by_author").notNull().default(false),
+  // The agent's reading of a customer's item (src/lib/feedback.ts), for the dashboard; null until classified.
+  sentiment: text("sentiment"),
+  topic: text("topic"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

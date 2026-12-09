@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, pool } from "@/db";
 import { posts, replies, suggestions, users } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
+import { isSentiment, isTopic, type Sentiment, type Topic } from "@/lib/feedback";
 import { OWNER_HANDLE } from "@/lib/owner";
 import { sourceKind, sourceLabel, type SourceId } from "@/lib/sources";
 import type { Interaction, InteractionState, Suggestion } from "@/lib/types";
@@ -28,6 +29,8 @@ export async function getInbox(): Promise<Interaction[]> {
       body: replies.body,
       parentReplyId: replies.parentReplyId,
       liked: replies.likedByAuthor,
+      sentiment: replies.sentiment,
+      topic: replies.topic,
       createdAt: replies.createdAt,
       authorId: replies.authorId,
       postId: posts.id,
@@ -64,6 +67,8 @@ export async function getInbox(): Promise<Interaction[]> {
       body: c.body,
       createdAt: c.createdAt.toISOString(),
       liked: c.liked,
+      sentiment: isSentiment(c.sentiment) ? c.sentiment : null,
+      topic: isTopic(c.topic) ? c.topic : null,
       post: { id: c.postId, body: c.postBody },
       answers,
       suggestions: list,
@@ -75,19 +80,28 @@ export async function getInbox(): Promise<Interaction[]> {
 /** Comments the agent has not proposed anything for yet. */
 export async function getAgentQueue() {
   const owner = await ownerId();
-  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string }>(
-    `select r.id, r.body as text, p.source, u.name as author
-       from replies r join posts p on p.id = r.post_id join users u on u.id = r.author_id
-      where p.author_id = $1 and r.author_id <> $1 and r.parent_reply_id is null
-        and not exists (select 1 from suggestions s where s.reply_id = r.id)
-      order by r.created_at`,
+  // Also items the agent already handled but never classified (classifyOnly: no new actions for those).
+  const { rows } = await pool.query<{ id: number; text: string; source: string; author: string; classifyOnly: boolean }>(
+    `select * from (
+       select r.id, r.body as text, p.source, u.name as author, r.created_at, r.sentiment,
+              exists (select 1 from suggestions s where s.reply_id = r.id) as "classifyOnly"
+         from replies r join posts p on p.id = r.post_id join users u on u.id = r.author_id
+        where p.author_id = $1 and r.author_id <> $1 and r.parent_reply_id is null) q
+      where not q."classifyOnly" or q.sentiment is null
+      order by q.created_at`,
     [owner.id],
   );
-  return rows.map((r) => ({
-    ...r,
-    kind: sourceKind(r.source),
+  return rows.map(({ id, text, source, author, classifyOnly }) => ({
+    id, text, source, author, classifyOnly,
+    kind: sourceKind(source),
     business: owner.name,
   }));
+}
+
+/** Store the agent's sentiment and topic for one customer item. */
+export async function classify(replyId: number, sentiment: Sentiment, topic: Topic) {
+  const rows = await db.update(replies).set({ sentiment, topic }).where(eq(replies.id, replyId)).returning({ id: replies.id });
+  return rows.length > 0;
 }
 
 /** An incoming comment or message from a source, as a platform sync would deliver it. */

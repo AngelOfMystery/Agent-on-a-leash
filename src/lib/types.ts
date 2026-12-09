@@ -1,3 +1,5 @@
+import type { Sentiment, Topic } from "@/lib/feedback";
+
 export type Suggestion = {
   id: number;
   replyId: number;
@@ -24,6 +26,8 @@ export type Interaction = {
   body: string;
   createdAt: string;
   liked: boolean;
+  sentiment: Sentiment | null;
+  topic: Topic | null;
   post: { id: number; body: string };
   answers: { id: number; body: string; createdAt: string }[];
   suggestions: Suggestion[];

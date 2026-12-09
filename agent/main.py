@@ -40,7 +40,16 @@ def run_once() -> None:
             continue
         print(f"\n📥 [{item['source']} {item['kind']}] {item['author']}: {item['text'][:120]}")
         allowed = ACTIONS.get(item["kind"], ("reply",))
-        actions = [a for a in agent.propose(item, item["business"], queue["calendar"]) if a["type"] in allowed]
+        meta, proposed = agent.propose(item, item["business"], queue["calendar"])
+        try:  # sentiment/topic feed the dashboard charts only
+            api.classify(item["id"], meta.get("sentiment"), meta.get("topic"))
+            print(f"   🏷️  {meta.get('sentiment')} · {meta.get('topic')}")
+        except httpx.HTTPStatusError as exc:
+            print(f"   ⚠️ not classified: {exc}")
+        if item.get("classifyOnly"):  # handled before classification existed: only backfill the labels
+            SKIP.add(item["id"])
+            continue
+        actions = [a for a in proposed if a["type"] in allowed]
         if not actions:
             print("   💤 agent proposed nothing")
             SKIP.add(item["id"])
