@@ -41,7 +41,7 @@ export async function createSuggestion(input: {
     fields.body = describeBooking(result.booking);
   }
   const status = fields.decision === "allow" ? "done" : "pending";
-  const [row] = await db.insert(suggestions).values({ ...fields, status }).onConflictDoNothing().returning();
+  const [row] = await db.insert(suggestions).values({ ...fields, draft: fields.body, status }).onConflictDoNothing().returning();
   if (row && fields.decision === "allow") await execute(row);
   return { suggestion: row ?? null };
 }

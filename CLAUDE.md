@@ -42,6 +42,7 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
     Labels double as the "read" marker: an item with a sentiment is never sent to the LLM again.
   - `src/lib/inbox.ts`: inbox queries, agent queue, incoming comments, the owner's manual actions.
   - `src/lib/suggestions.ts`: agent suggestions and the owner's decisions; `execute` performs like/reply.
+    `draft` keeps the agent's original text, `body` what was sent (the owner's edit, if any).
     A `book` suggestion creates a `requested` booking; confirming/dismissing it confirms/declines the booking.
     The drafted reply next to it says "you're booked", so it cannot be confirmed while the booking is pending, and
     declining the booking dismisses it.
@@ -58,6 +59,9 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
     First matching rule wins, default is ask. Only actions on items labelled `spam` are dropped; risky drafts
     (links, promises) go to the owner flagged instead, and a like on a customer text with a link always asks.
     Tests: `cd agent && ../.venv/bin/python -m unittest -v` (stdlib, no pytest).
+  - Style learning: `GET /api/agent/inbox` also returns up to 8 replies the owner sent (`styleExamples` in
+    `src/lib/inbox.ts`: same kind as the batch first, then edited drafts, then newest; replies sent by the rules alone
+    are left out). The prompt copies their style only, never their language or facts. No training, no extra call.
   - `agent.py` makes one LLM call per tick for up to 20 queued items (`BATCH` in `main.py`): labels for every item,
     risk and proposed actions for the new ones. An item the model skips (or whose labels the app refuses) counts a
     failure (`POST /api/agent/failed`, `replies.agent_failures`); after `AGENT_MAX_TRIES` (3) it leaves the queue and

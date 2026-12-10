@@ -107,6 +107,40 @@ export async function getAgentQueue() {
   }));
 }
 
+/**
+ * Replies the owner sent (typed by hand, or an agent draft they confirmed, edited or not), for the agent to copy
+ * their style. Replies the rules sent without the owner are left out. Same kind as the batch first, then edited
+ * ones (they show what the owner changes), then the newest.
+ */
+export async function styleExamples(kinds: string[], limit = 8) {
+  if (!kinds.length) return [];
+  const owner = await ownerId();
+  const { rows } = await pool.query<{ customer: string; source: string; topic: string | null; sent: string; draft: string | null }>(
+    `select c.body as customer, p.source, c.topic, a.body as sent, s.draft
+       from replies a
+       join replies c on c.id = a.parent_reply_id
+       join posts p on p.id = a.post_id
+       left join suggestions s on s.reply_id = c.id and s.action = 'reply' and s.status = 'done' and s.body = a.body
+      where a.author_id = $1 and p.author_id = $1 and (s.id is null or s.decision = 'ask')
+      order by a.created_at desc
+      limit 100`,
+    [owner.id],
+  );
+  const score = (r: (typeof rows)[number]) => (kinds.includes(sourceKind(r.source)) ? 2 : 0) + (r.draft && r.draft !== r.sent ? 1 : 0);
+  return rows
+    .map((r) => ({ r, score: score(r) }))
+    .sort((a, b) => b.score - a.score) // stable: newest first within a score
+    .slice(0, limit)
+    .map(({ r }) => ({
+      kind: sourceKind(r.source),
+      source: r.source,
+      ...(r.topic && { topic: r.topic }),
+      customer: r.customer.slice(0, 500),
+      ...(r.draft && r.draft !== r.sent && { agentDraft: r.draft }),
+      sent: r.sent,
+    }));
+}
+
 /** Store the agent's sentiment and topic for one customer item. */
 export async function classify(replyId: number, sentiment: Sentiment, topic: Topic) {
   const rows = await db.update(replies).set({ sentiment, topic }).where(eq(replies.id, replyId)).returning({ id: replies.id });

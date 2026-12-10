@@ -47,7 +47,8 @@ export const suggestions = pgTable("suggestions", {
   id: serial("id").primaryKey(),
   replyId: integer("reply_id").notNull().references(() => replies.id, { onDelete: "cascade" }),
   action: text("action").notNull(), // like | reply | book
-  body: text("body").notNull().default(""),
+  body: text("body").notNull().default(""), // what was sent: the owner's edit, if any
+  draft: text("draft"), // the agent's original text; differs from body when the owner edited it
   reason: text("reason").notNull().default(""),
   decision: text("decision").notNull(), // allow | ask
   rule: text("rule").notNull().default(""),

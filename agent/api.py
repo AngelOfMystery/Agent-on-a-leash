@@ -15,7 +15,8 @@ def queue() -> dict:
     and the shop's free booking slots:
     {items: [{id, kind: review|comment|message, source, business, author, text, classifyOnly, rating?}],
      (only items without labels; classifyOnly: already has suggestions, only needs labels)
-     calendar: {now, timezone, free: [{date, weekday, free: ["10:00–12:00", ...]}]}}"""
+     calendar: {now, timezone, free: [{date, weekday, free: ["10:00–12:00", ...]}]},
+     examples: [{kind, source, topic?, customer, agentDraft?, sent}]  (replies the owner sent, for style)}"""
     response = http.get("/api/agent/inbox")
     response.raise_for_status()
     return response.json()

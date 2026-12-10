@@ -52,7 +52,7 @@ def run_once() -> None:
         return
     # One LLM call for everything that arrived since the last tick: labels for all, actions for the new ones.
     # A network or server error raises here and counts against no item; an unreadable answer counts against all.
-    results = agent.process(items, items[0]["business"], queue["calendar"])
+    results = agent.process(items, items[0]["business"], queue["calendar"], queue.get("examples"))
     print(f"\n🧠 one call: {len(results)}/{len(items)} items answered")
     for item in items:
         result = results.get(item["id"])
