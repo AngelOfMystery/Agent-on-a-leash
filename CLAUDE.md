@@ -29,7 +29,10 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
   platform popularity, topics by sentiment) for a period (`?period=7d|1m|3m|6m|custom&from&to`, Helsinki dates,
   spam excluded), per-source table, agent activity (the `suggestions` table is the audit log), safety rules in
   plain words for the owner, and an advisory chat with a Clear button (`/api/agent/chat`: answers questions, never acts).
-- All pages refresh every 15 s. There is no manual "run agent" button by design: the agent loop is automatic.
+- `/send` is **public** (no login): the audience picks a platform and writes a comment, review (with stars) or message.
+  It posts to `POST /api/public/messages` (no token, 10 per minute per IP, in memory), which stores it exactly like
+  `/api/interactions` (shared `parseIncoming` in `src/lib/inbox.ts`), so the agent handles it as a synced item.
+- All owner pages refresh every 15 s. There is no manual "run agent" button by design: the agent loop is automatic.
 
 ## Architecture
 

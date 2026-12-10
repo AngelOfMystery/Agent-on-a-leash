@@ -4,7 +4,7 @@ import { posts, replies, suggestions, users } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
 import { isSentiment, isTopic, type Sentiment, type Topic } from "@/lib/feedback";
 import { OWNER_HANDLE } from "@/lib/owner";
-import { sourceKind, sourceLabel, type SourceId } from "@/lib/sources";
+import { isSource, sourceKind, sourceLabel, SOURCES, type SourceId } from "@/lib/sources";
 import type { Interaction, InteractionState, Suggestion } from "@/lib/types";
 
 async function ownerId() {
@@ -121,6 +121,16 @@ export async function agentFailed(replyId: number) {
 }
 
 /** An incoming comment or message from a source, as a platform sync would deliver it. */
+/** Validates an incoming item { source, author, text, rating? }; rating 1–5 is kept for Google reviews only. */
+export function parseIncoming(p: Record<string, unknown> | null): { source: SourceId; author: string; text: string; rating: number | null } | string {
+  const author = typeof p?.author === "string" ? p.author.trim().slice(0, 60) : "";
+  const text = typeof p?.text === "string" ? p.text.trim().slice(0, 2000) : "";
+  if (!isSource(p?.source) || !author || !text) return `Need source (${SOURCES.map((s) => s.id).join("|")}), author, text`;
+  const r = p.rating;
+  const rating = p.source === "google" && typeof r === "number" && Number.isInteger(r) && r >= 1 && r <= 5 ? r : null;
+  return { source: p.source, author, text, rating };
+}
+
 export async function addIncoming(input: { source: SourceId; author: string; text: string; rating?: number | null }) {
   const owner = await ownerId();
   let [post] = await db
