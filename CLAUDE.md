@@ -109,7 +109,9 @@ Demo data is seeded on first request when `users` is empty; to reset, drop and r
 Checks: `npm run typecheck`, `npm run lint`. After changing `agent/`, restart the local agent (`pkill -f main.py`, start
 it again); Verda's agent restarts on deploy.
 
-Hosted on the Verda server (ssh alias `verda`, app in `/opt/murmur`, secrets in its own `.env.local`). Every commit
+Hosted on the Verda server (ssh alias `verda`, app in `/opt/murmur`, secrets in its own `.env.local`) at
+https://86-38-182-232.sslip.io (public form: `/send`). Caddy serves HTTPS (free Let's Encrypt certificate, renewed
+automatically) and proxies to Next.js on `127.0.0.1:3000`; plain http on the IP redirects there. Every commit
 deploys itself: `.git/hooks/post-commit` runs `scripts/deploy.sh` (local, not in git) in the background, which copies
 HEAD, installs, pushes the schema, builds and restarts the site and the agent. Check `.git/deploy.log`; uncommitted
 changes are not deployed. The Vercel deployment is retired.
