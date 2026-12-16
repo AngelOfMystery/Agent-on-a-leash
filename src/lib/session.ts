@@ -31,11 +31,16 @@ export function checkOwnerLogin(username: string, password: string): boolean {
   return userOk && passOk;
 }
 
+/** OPEN_ACCESS=1 suspends the password wall: everyone is the owner (for live demos). Remove it to restore the login. */
+const openAccess = () => process.env.OPEN_ACCESS === "1";
+
 /** The logged-in shop owner, or null. Guards every page and owner API. */
 export async function getOwner(): Promise<Owner | null> {
-  const expected = sessionValue();
-  const value = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!expected || !value || !safeEqual(value, expected)) return null;
+  if (!openAccess()) {
+    const expected = sessionValue();
+    const value = (await cookies()).get(SESSION_COOKIE)?.value;
+    if (!expected || !value || !safeEqual(value, expected)) return null;
+  }
   await ensureSeed();
   const [owner] = await db
     .select({ id: users.id, handle: users.handle, name: users.name, accent: users.accent, avatarUrl: users.avatarUrl })

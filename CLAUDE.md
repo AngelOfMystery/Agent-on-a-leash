@@ -17,6 +17,9 @@ send the owner's likes/replies back to the platform from `src/lib/suggestions.ts
 
 ## The UI: four owner-only pages (password wall, `OWNER_PASSWORD`)
 
+`OPEN_ACCESS=1` in `.env.local` suspends the wall: every visitor is the owner (for live demos; set on Verda since
+2026-12-16). Remove it and restart `murmur-web` to restore the login.
+
 - `/` **Inbox**: every comment/review/message, with a source switcher (`?source=`) and To do / Handled / Spam / All
   (`?view=`). Item states (`src/lib/inbox.ts#stateOf`): `new` = not read by the agent yet ("Agent reading"),
   `needs-you` = a pending suggestion, or read but nothing proposed, or given up after 3 failed tries, `handled`, `spam` = labelled `spam`, nothing
