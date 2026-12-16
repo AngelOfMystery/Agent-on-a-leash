@@ -37,6 +37,24 @@ export function Shell({ active, business, children }: { active: (typeof NAV)[num
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+      <DemoQrCodes />
     </div>
+  );
+}
+
+/** For live demos: scan to open this app, or the public form to send a comment. Wide screens only, beside the content. */
+const QR_CODES = [
+  { src: "/qr/platform.jpg", alt: "QR code: open the platform (this app)" },
+  { src: "/qr/sender.jpg", alt: "QR code: open the public form to send a comment, review or message" },
+];
+
+function DemoQrCodes() {
+  return (
+    <aside className="fixed right-4 top-1/2 z-20 hidden w-36 -translate-y-1/2 flex-col gap-4 xl:flex" aria-label="Demo QR codes">
+      {QR_CODES.map((q) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={q.src} src={q.src} alt={q.alt} width={495} height={640} className="h-auto w-full rounded-xl bg-white shadow-sm" />
+      ))}
+    </aside>
   );
 }
