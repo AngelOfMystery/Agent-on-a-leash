@@ -121,7 +121,7 @@ empty database, so data added to `seed.ts` later (like the stars) must be backfi
 
 `.env.local` (git-ignored): `DATABASE_URL`, `AGENT_TOKEN`, `OWNER_PASSWORD`, `LLM_BASE_URL`,
 `LLM_API_KEY`, optional `LLM_MODEL`. The Python agent needs `VERDA_INFERENCE_BASE_URL` and
-`VERDA_INFERENCE_API_KEY` in the shell. Both agents use the same model (`deepseek-4-1-flash-1017`).
+`VERDA_INFERENCE_API_KEY` in the shell. Both agents use the same model (`deepseek-4-1-flash-1214`).
 Demo data is seeded on first request when `users` is empty; to reset, drop and recreate `app_db`, then push again.
 
 Checks: `npm run typecheck`, `npm run lint`. After changing `agent/`, restart the local agents (`pkill -f main.py; pkill -f

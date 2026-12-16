@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const bookings = (await upcomingBookings()).map((b) => ({ status: b.status, booking: describeBooking(b), source: b.source }));
 
     const base = (process.env.LLM_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
-    const model = process.env.LLM_MODEL || "deepseek-4-1-flash-1017"; // same model as agent/deepseek.py
+    const model = process.env.LLM_MODEL || "deepseek-4-1-flash-1214"; // same model as agent/deepseek.py
     const system = [
       "You are the dashboard assistant for the business " + owner.name + ".",
       "Follow the business guidelines below: tone, risk levels and the hard rules.",

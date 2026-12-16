@@ -3,7 +3,7 @@ import os
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
-MODEL = "deepseek-4-1-flash-1017"
+MODEL = "deepseek-4-1-flash-1214"
 
 client = OpenAI(
     base_url=f"{os.environ['VERDA_INFERENCE_BASE_URL']}/v1",
