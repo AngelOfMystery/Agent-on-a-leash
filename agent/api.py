@@ -49,3 +49,28 @@ def failed(reply_id: int) -> int:
 def classify(reply_id: int, sentiment: str | None, topic: str | None) -> None:
     """Store the item's sentiment (positive|mixed|neutral|negative) and topic for the dashboard."""
     http.post("/api/agent/classify", json={"replyId": reply_id, "sentiment": sentiment, "topic": topic}).raise_for_status()
+
+
+def marketing_queue() -> dict:
+    """What the marketing agent should draft now:
+    {requests: [{id, channel, idea}], due: [channel, ...],
+     and when either is non-empty: calendar, feedback: [{topic, sentiment, count}] (last 30 days, no customer text),
+     examples: [{channel, status, agentDraft?, text}] (recent posts, for style and variety)}"""
+    response = http.get("/api/agent/marketing")
+    response.raise_for_status()
+    return response.json()
+
+
+def save_post(channel: str, text: str, reason: str, rule: str, request_id: int | None = None) -> None:
+    """A draft for the owner. Raises httpx.HTTPStatusError when the app refuses (e.g. one is already waiting)."""
+    payload = {"channel": channel, "body": text, "reason": reason, "rule": rule}
+    if request_id is not None:
+        payload["requestId"] = request_id
+    http.post("/api/agent/marketing", json=payload).raise_for_status()
+
+
+def post_failed(request_id: int) -> int:
+    """No usable draft for an owner request this tick. Returns the failure count; at 3 the app stops queueing it."""
+    response = http.post("/api/agent/marketing/failed", json={"requestId": request_id})
+    response.raise_for_status()
+    return response.json()["failures"]

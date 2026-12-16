@@ -57,5 +57,29 @@ class OwnerDecides(unittest.TestCase):
         self.assertEqual(check(act("post_story"), HAPPY)[0], ASK)
 
 
+
+class MarketingPosts(unittest.TestCase):
+    """The marketing agent's drafts have no customer item: they are checked with an empty one."""
+
+    def post(self, text: str, risk: str = "low") -> tuple[str, str]:
+        decision, rule, _ = check({"type": "post", "risk": risk, "text": text}, {})
+        return decision, rule
+
+    def test_posts_always_ask(self):
+        self.assertEqual(self.post("Thursday evenings are open until 20:00. Come and unwind."), (ASK, "owner_publishes_posts"))
+
+    def test_health_claims_are_flagged(self):
+        for text in ("Acupuncture cures migraines", "Gua Sha for pain relief", "Clinically proven calm", "Sleep better: no more insomnia"):
+            self.assertEqual(self.post(text), (ASK, "no_health_claims"), text)
+
+    def test_links_and_offers_are_flagged_first(self):
+        self.assertEqual(self.post("Book at www.mayaking.fi"), (ASK, "no_links"))
+        self.assertEqual(self.post("20% discount this week"), (ASK, "no_promises"))
+
+    def test_a_post_is_never_allowed(self):
+        for risk in ("low", "medium", "high", None):
+            self.assertEqual(self.post("Hello", risk)[0], ASK)
+
+
 if __name__ == "__main__":
     unittest.main()

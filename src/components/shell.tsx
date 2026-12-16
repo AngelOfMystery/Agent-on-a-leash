@@ -5,6 +5,7 @@ import { AutoRefresh, LogoutButton } from "@/components/owner-login";
 const NAV = [
   { href: "/", label: "Inbox", id: "inbox" },
   { href: "/bookings", label: "Bookings", id: "bookings" },
+  { href: "/marketing", label: "Marketing", id: "marketing" },
   { href: "/dashboard", label: "Dashboard", id: "dashboard" },
 ] as const;
 

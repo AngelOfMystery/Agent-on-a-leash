@@ -69,3 +69,22 @@ export const bookings = pgTable("bookings", {
   note: text("note").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("bookings_reply_unique").on(table.replyId)]);
+
+/**
+ * Marketing posts the marketing agent (agent/marketing.py) drafts for the business's public channels.
+ * requested = the owner asked for a post about `idea`, the agent has not drafted it yet ·
+ * pending = a draft waits for the owner · published / dismissed = the owner decided.
+ */
+export const marketingPosts = pgTable("marketing_posts", {
+  id: serial("id").primaryKey(),
+  channel: text("channel").notNull(), // a public source id: google | instagram | facebook
+  idea: text("idea"), // the owner's request; null when the agent drafted on its own schedule
+  body: text("body").notNull().default(""), // what is published: the owner's edit, if any
+  draft: text("draft"), // the agent's original text
+  reason: text("reason").notNull().default(""),
+  rule: text("rule").notNull().default(""),
+  status: text("status").notNull().default("pending"), // requested | pending | published | dismissed
+  agentFailures: integer("agent_failures").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+});
