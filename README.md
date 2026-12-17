@@ -17,3 +17,29 @@ from it and the booking system reads its tables.
 
 Platform syncing is not built yet; the sources are demo data. See [CLAUDE.md](CLAUDE.md) for the
 architecture and how to run it locally.
+
+## LLM cost (estimate)
+
+The comment agent makes one LLM call per 15-second tick, and only when something is waiting (up to 20 items
+per call). Prices for `deepseek-4-1-flash-1017` on Verda, per 1M tokens: input $0.075, cached input $0.003,
+output $0.30. Verda keeps the prompt cache for 2 hours.
+
+One call with one item: about 6,000 input tokens and 250 output tokens. The first 5,000 input tokens
+(instructions, guidelines and shop_info) never change, so they can be cached. Free slots and the owner's
+example replies (about 850 tokens) change, and are counted here as not cached.
+
+| Call | Cost |
+|---|---|
+| Cold (nothing cached, e.g. the first call after more than 2 hours) | $0.000525 |
+| Warm (the 5,000-token start is cached) | $0.000165 |
+
+| Load | Per day | Per month |
+|---|---|---|
+| 30 items a day, 3 cold calls | $0.006 | $0.18 |
+| 50 items a day, 3 cold calls | $0.009 | $0.28 |
+| Worst case: one item every 15 s, 5,760 calls | $0.62–0.95 | $19–29 |
+
+These figures are estimates: about 4 characters per token, not checked against a real call's usage. Things
+that raise the cost: retries of skipped items (up to 3 per item), and reasoning tokens if the model produces
+them (charged as output). Things that lower it: several items sharing one call, and spam (labels only, no reply).
+The dashboard chat is not included.
